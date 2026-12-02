@@ -125,7 +125,7 @@ async function entrou(u) {
   let papel = null, vinculo = null;
   if (email === ADMIN) papel = 'admin';
   else {
-    try { const d = await F.getDoc(F.doc(fs, 'papeis/' + email)); if (d.exists()) { vinculo = d.data(); papel = vinculo.papel === 'acomp' ? 'acomp' : 'func'; } } catch (e) {}
+    try { const d = await F.getDoc(F.doc(fs, 'papeis/' + email)); if (d.exists()) { vinculo = d.data(); papel = vinculo.papel === 'admin' ? 'admin' : vinculo.papel === 'acomp' ? 'acomp' : 'func'; } } catch (e) {}
   }
   if (!papel) {
     mostrar(`<h2>Acesso ainda não liberado</h2><p>O e-mail <b>${email}</b> ainda não foi liberado. Peça à administradora para liberar o seu acesso no app e depois toque em “Tentar de novo”.</p>

@@ -206,6 +206,22 @@ table.calc td:last-child{text-align:right;white-space:nowrap;font-variant-numeri
 .osSel{display:flex;gap:8px;align-items:center;font-weight:700;font-size:14px;flex:1 1 200px}
 .osSel select{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;padding:0 8px}
 .implist{max-height:260px;overflow:auto;font-size:14px;padding-left:18px}
+.hbig{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;margin:14px 0 8px}
+.donut{width:120px;height:120px}
+.hbig b{display:block;font-size:clamp(34px,9vw,46px);line-height:1;font-variant-numeric:tabular-nums}
+.hbig span{color:var(--mut);font-size:15px}
+.hleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut);margin:6px 0 14px}.hleg b{color:var(--ink)}
+.grow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.grow .gb{grid-column:1/-1;display:flex;height:9px;border-radius:5px;overflow:hidden;background:var(--soft)}
+.grow .gb i{display:block;height:100%}
+.grow em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
+.aviso2{border:1px solid var(--line);border-left:5px solid var(--no);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--card);font-size:15px}
+.aviso2.tecn{border-left-color:var(--ink)}
+.aviso2 p{margin:4px 0 0}.aviso2 .busy{margin-top:4px}
+.aviso2 .row{justify-content:flex-start;margin-top:8px}
+.tecbox{border-top:2px solid var(--line);padding:4px 14px 14px}
+.tecbox .warnl{margin-top:8px}
+.tab .bdg{display:inline-block;min-width:20px;border-radius:10px;background:var(--no);color:#fff;font-size:12px;padding:1px 6px;margin-left:4px;vertical-align:2px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-size:15px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -241,13 +257,10 @@ header.top h1{padding-right:72px}
 <nav class="tabs"><div class="wrap" role="tablist" id="tabs"></div></nav>
 <main class="wrap">
   <div id="notes"></div>
-  <section id="vAg" hidden>
-    <div id="agTop"></div>
-    <div class="daynav"><button class="nb" id="agPrev" type="button" aria-label="Dia anterior">‹</button><input type="date" id="agDia" aria-label="Dia da agenda"><button class="nb" id="agNext" type="button" aria-label="Próximo dia">›</button></div>
-    <div id="agBody"></div>
-  </section>
-  <section id="vPlan" class="rep" hidden>
-    <div id="alertas"></div>
+  <section id="vHome" class="rep" hidden>
+    <div id="homeAvisos"></div>
+    <div id="homeChart"></div>
+    <div id="homeAdm">
     <details class="eqbox"><summary>Equipe <span id="eqConta"></span></summary>
       <div class="chips" id="eqList"></div>
       <div class="addrow"><input class="search" id="eqIn" type="text" placeholder="Nome do funcionário" aria-label="Nome do funcionário"><button class="btn pri" id="eqAdd" type="button">Cadastrar</button></div>
@@ -257,7 +270,7 @@ header.top h1{padding-right:72px}
         <p class="busy">Só entra no app quem estiver nesta lista. A pessoa cria a própria senha em “Primeiro acesso”, com o mesmo e-mail.</p>
         <div id="acList"></div>
         <div class="eg"><label>E-mail<input id="acEmail" type="email" autocomplete="off" placeholder="nome@gmail.com"></label>
-        <label>Acesso<select id="acPapel" class="sel"><option value="func">Funcionário</option><option value="acomp">Acompanhamento (só ver e gerar relatório)</option></select></label>
+        <label>Acesso<select id="acPapel" class="sel"><option value="func">Funcionário</option><option value="admin">Administração (acesso total)</option><option value="acomp">Acompanhamento (só ver e gerar relatório)</option></select></label>
         <label id="acFuncWrap">Funcionário da equipe<select id="acFunc" class="sel"></select></label></div>
         <div class="addrow"><button class="btn pri" id="acAdd" type="button">Liberar acesso</button></div>
       </div>
@@ -265,6 +278,15 @@ header.top h1{padding-right:72px}
       <input type="file" id="bkArq" accept="application/json,.json" hidden>
       <p class="busy" id="bkMsg"></p>
     </details>
+    </div>
+  </section>
+  <section id="vAg" hidden>
+    <div id="agTop"></div>
+    <div class="daynav"><button class="nb" id="agPrev" type="button" aria-label="Dia anterior">‹</button><input type="date" id="agDia" aria-label="Dia da agenda"><button class="nb" id="agNext" type="button" aria-label="Próximo dia">›</button></div>
+    <div id="agBody"></div>
+  </section>
+  <section id="vPlan" class="rep" hidden>
+    <div id="alertas"></div>
     <h2>Agenda do dia</h2>
     <div class="daynav"><button class="nb" id="plPrev" type="button" aria-label="Dia anterior">‹</button><input type="date" id="plDia" aria-label="Dia"><button class="nb" id="plNext" type="button" aria-label="Próximo dia">›</button></div>
     <div id="plResumo"></div>
@@ -1011,7 +1033,7 @@ const Store={
  async delFoto(pid){return db?db.doc('fotos/'+pid).delete():idb.op('fotos','delete',pid)},
  async saveAgenda(id,body){if(body){agendas.set(id,body)}else agendas.delete(id);return fila('ag'+id,()=>db?(body?db.doc('agenda/'+id).set(body):db.doc('agenda/'+id).delete()):(body?idb.op('agenda','put',body,id):idb.op('agenda','delete',id)))},
  async saveExec(id,body){return fila('ex'+id,()=>db?db.doc('exec/'+id).set(body):idb.op('exec','put',body,id))},
- async saveMed(body){return fila('med',()=>db&&me.uid?db.doc('data/users/'+me.uid+'/medicao_'+OS.id).set(body):idb.op('cfg','put',body,'medicao_'+OS.id))},
+ async saveMed(body){return fila('med',()=>db&&(me.uid||window.APP_STANDALONE)?db.doc(medPath(OS.id)).set(body):idb.op('cfg','put',body,'medicao_'+OS.id))},
  async saveOS(o){return fila('os'+o.id,()=>db?db.doc('os/'+o.id).set(o):idb.op('cfg','put',o,'os_'+o.id))},
  async saveOSAtual(id){return fila('osAtual',()=>db?db.doc('config/osAtual').set({id}):idb.op('cfg','put',{id},'osAtual'))},
  async saveEquipe(lista){equipe=lista;return fila('eq',()=>db?db.doc('config/equipe').set({lista}):idb.op('cfg','put',{lista},'equipe'))}
@@ -1066,7 +1088,7 @@ async function trocarOS(id,primeira){
    },e=>{clearTimeout(t);note('Não foi possível acessar os registros compartilhados agora ('+esc(e.code)+'). Recarregue a página mais tarde.','warn')}));
    unsubs.push(db.collection('agenda').where('os','==',OS.id).onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')agendas.delete(c.doc.id);else agendas.set(c.doc.id,c.doc.data())});aposAgenda()},()=>{}));
    unsubs.push(db.collection('exec').where('os','==',OS.id).onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')execs.delete(c.doc.id);else execs.set(c.doc.id,c.doc.data())});aposAgenda()},()=>{}));
-   if(papel==='admin'&&me.uid)unsubs.push(db.doc('data/users/'+me.uid+'/medicao_'+OS.id).onSnapshot(sn=>{if(sn.exists){med=Object.assign(medPadrao(),sn.data());if(abaAtual==='med')renderMed()}},()=>{}));
+   if(papel==='admin'&&(me.uid||window.APP_STANDALONE))unsubs.push(db.doc(medPath(OS.id)).onSnapshot(sn=>{if(sn.exists){med=Object.assign(medPadrao(),sn.data());if(abaAtual==='med')renderMed()}},()=>{}));
   }else{
    try{const ks=await idb.op('regs','getAllKeys'),vs=await idb.op('regs','getAll');ks.forEach((k,i)=>{if(vs[i].os===OS.id)regs.set(k,vs[i])});
     const ak=await idb.op('agenda','getAllKeys'),av=await idb.op('agenda','getAll');ak.forEach((k,i)=>{if(!av[i].os||av[i].os===OS.id)agendas.set(k,av[i])});
@@ -1225,7 +1247,7 @@ function cardHTML(it){
  const c=contar(subs),done=c.feito+c.nao+c.na;
  const open=openItems.has(it.id)||(busca&&vis.length<subs.length);
  return `<details class="item" data-item="${it.id}"${open?' open':''}><summary><span class="iid">${it.id}</span><span class="iname">${esc(it.local)}<span class="mini"><i style="width:${done/subs.length*100}%"></i></span></span><span class="icount">${done}/${subs.length}</span></summary>
- ${open?`<ol class="subs">${vis.map(s=>subHTML(it,s)).join('')}</ol>`:''}</details>`}
+ ${open?`<ol class="subs">${vis.map(s=>subHTML(it,s)).join('')}</ol>${tecBox(it)}`:''}</details>`}
 function renderLista(){
  const grupos={};ITENS.forEach(it=>{const g=it.id.split('.')[0];(grupos[g]=grupos[g]||[]).push(it)});
  let html='';
@@ -1244,6 +1266,7 @@ function pintarItem(itId){
  slot.innerHTML=cardHTML(ITENS.find(i=>i.id===itId));
 }
 function pintar(its){its.forEach(pintarItem);stats();its.forEach(carregarFotosItem);aposAgenda()}
+
 document.addEventListener('focusout',()=>setTimeout(()=>{dirtySlots.forEach(id=>{dirtySlots.delete(id);if(id==='ag')renderAg();else pintarItem(id)})},0));
 
 async function carregarFotosItem(itId){
@@ -1372,16 +1395,16 @@ $('#nameList').addEventListener('click',e=>{const b=e.target.closest('button');i
 $('#whoBtn').onclick=abrirNome;$('#nameOk').onclick=salvarNome;$('#nameIn').addEventListener('keydown',e=>{if(e.key==='Enter')salvarNome()});
 
 /* ---------- abas ---------- */
-const VIEWS={ag:'#vAg',plan:'#vPlan',list:'#vList',med:'#vMed',rep:'#vRep'};
+const VIEWS={home:'#vHome',ag:'#vAg',plan:'#vPlan',list:'#vList',med:'#vMed',rep:'#vRep'};
 function montarAbas(){
- const t=papel==='admin'?[['plan','Agenda'],['list','Serviços'],['med','Medição'],['rep','Relatório']]:papel==='acomp'?[['ag','Agenda'],['list','Serviços'],['rep','Relatório']]:[['ag','Minha agenda'],['list','Todos os serviços']];
+ const t=papel==='admin'?[['home','Início'],['list','Serviços'],['med','Medição'],['rep','Relatório']]:papel==='acomp'?[['home','Início'],['list','Serviços'],['rep','Relatório']]:[['home','Início'],['list','Serviços']];
  $('#tabs').innerHTML=t.map(([v,l])=>`<button class="tab" role="tab" type="button" data-v="${v}">${l}</button>`).join('');
  $('.who').hidden=papel==='acomp';
  aba(t.some(x=>x[0]===abaAtual)?abaAtual:t[0][0]);
 }
 function aba(v){abaAtual=v;document.querySelectorAll('#tabs .tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
  for(const[k,sel]of Object.entries(VIEWS))$(sel).hidden=k!==v;
- if(v==='rep')resumoRel();if(v==='ag')renderAg();if(v==='med')renderMed();if(v==='plan')renderPlan()}
+ if(v==='rep')resumoRel();if(v==='ag')renderAg();if(v==='med')renderMed();if(v==='plan')renderPlan();if(v==='home')renderHome()}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)aba(b.dataset.v)});
 
 /* ---------- cartões do dia (formato do plano diário) ---------- */
@@ -1567,6 +1590,7 @@ document.addEventListener('pointerup',()=>setTimeout(()=>{toque=false;if(pendAg)
 document.addEventListener('pointercancel',()=>{toque=false},true);
 function aposAgenda(){
  if(toque){pendAg=true;return}
+ renderHome();if(abaAtual==='list')openItems.forEach(pintarItem);
  if(abaAtual==='ag')renderAg();
  if(abaAtual==='med')renderMed();
  if(abaAtual==='plan'){$('#alertas').innerHTML=alertasHTML();renderPlanResumo();if(!plSujo){plCarregar();renderPlLista();renderPlItens()}if(!$('#plPreview').hidden)renderPreview()}
@@ -1805,7 +1829,7 @@ function renderAcessos(){
  if(!STANDALONE||papel!=='admin')return;$('#acessosBox').hidden=false;$('#bkImp').hidden=false;
  $('#acFunc').innerHTML=equipe.map(f=>`<option value="${esc(f.id)}">${esc(f.nome)}</option>`).join('')||'<option value="">Cadastre a equipe primeiro</option>';
  $('#acFuncWrap').hidden=$('#acPapel').value!=='func';
- $('#acList').innerHTML=acessos.length?acessos.map(a=>`<div class="ent"><div class="eh"><b>${esc(a.id)}</b><span class="est">${a.papel==='func'?'Funcionário'+(a.nome?' · '+esc(a.nome):''):'Acompanhamento'}</span><button class="link x" type="button" data-acrm="${esc(a.id)}" aria-label="Retirar acesso">×</button></div></div>`).join(''):'<p class="busy">Nenhum acesso liberado ainda.</p>';
+ $('#acList').innerHTML=acessos.length?acessos.map(a=>`<div class="ent"><div class="eh"><b>${esc(a.id)}</b><span class="est">${a.papel==='func'?'Funcionário'+(a.nome?' · '+esc(a.nome):''):a.papel==='admin'?'Administração':'Acompanhamento'}</span><button class="link x" type="button" data-acrm="${esc(a.id)}" aria-label="Retirar acesso">×</button></div></div>`).join(''):'<p class="busy">Nenhum acesso liberado ainda.</p>';
 }
 $('#acPapel').addEventListener('change',renderAcessos);
 $('#acAdd').onclick=async()=>{
@@ -1826,7 +1850,7 @@ $('#bkExp').onclick=async()=>{
   const out={app:'registro-manutencao',versao:1,exportado:new Date().toISOString(),colecoes:{},config:{},medicao:{}};
   for(const c of COLS){msg.textContent='Lendo '+c+'…';const sn=await db.collection(c).get();out.colecoes[c]={};sn.docs.forEach(d=>{out.colecoes[c][d.id]=d.data()})}
   for(const k of ['equipe','osAtual']){const d=await db.doc('config/'+k).get();if(d.exists)out.config[k]=d.data()}
-  if(me.uid)for(const id of new Set([...osLista.keys(),...Object.keys(out.colecoes.os)])){const d=await db.doc('data/users/'+me.uid+'/medicao_'+id).get();if(d.exists)out.medicao[id]=d.data()}
+  if(me.uid||window.APP_STANDALONE)for(const id of new Set([...osLista.keys(),...Object.keys(out.colecoes.os)])){const d=await db.doc(medPath(id)).get();if(d.exists)out.medicao[id]=d.data()}
   const nome=`backup_manutencao_${hoje()}.json`,blob=new Blob([JSON.stringify(out)],{type:'application/json'});
   const n=Object.values(out.colecoes).reduce((a,c)=>a+Object.keys(c).length,0);
   const dl=window.claude&&claude.use?await claude.use('downloads'):null;
@@ -1841,12 +1865,75 @@ $('#bkArq').addEventListener('change',async e=>{
  if(!d||d.app!=='registro-manutencao'){msg.textContent='Este arquivo não é um backup do app.';return}
  const tarefas=[];for(const c of COLS)for(const[id,v]of Object.entries(d.colecoes[c]||{}))tarefas.push([c+'/'+id,v]);
  for(const[k,v]of Object.entries(d.config||{}))tarefas.push(['config/'+k,v]);
- if(me.uid)for(const[id,v]of Object.entries(d.medicao||{}))tarefas.push(['data/users/'+me.uid+'/medicao_'+id,v]);
+ if(me.uid||window.APP_STANDALONE)for(const[id,v]of Object.entries(d.medicao||{}))tarefas.push([medPath(id),v]);
  let ok=0,falha=0;
  for(const[path,v]of tarefas){try{await db.doc(path).set(v);ok++}catch(er){falha++}if((ok+falha)%10===0)msg.textContent=`Importando ${ok+falha} de ${tarefas.length}…`}
  msg.textContent=`Importação concluída: ${ok} itens${falha?`, ${falha} com erro (tente importar de novo)`:''}.`;
  toast('Backup importado.');
 });
+
+/* ---------- página inicial: gráfico e avisos ---------- */
+function medPath(id){return window.APP_STANDALONE?'medicao/'+id:'data/users/'+me.uid+'/medicao_'+id}
+function ultimoExec(itId){return [...execs.values()].filter(x=>x.item===itId).sort((a,b)=>String(b.em||b.dia||'').localeCompare(String(a.em||a.dia||'')))[0]}
+function tecBox(it){
+ const x=ultimoExec(it.id)||{},dis=canWrite?'':' disabled',t=x.tecnico||'';
+ return `<div class="tecbox" data-tit="${it.id}"><p class="q">Este serviço precisa de técnico?</p>
+ <div class="two"><button class="sb" type="button" data-tq="sim" aria-pressed="${t==='sim'}"${dis}>Sim, precisa de técnico</button><button class="sb" type="button" data-tq="nao" aria-pressed="${t==='nao'}"${dis}>Não precisa</button></div>
+ ${t==='sim'?`<label class="field"><span>Por que precisa de técnico?</span><textarea data-tmot placeholder="Ex.: quadro elétrico com fio queimado, precisa de eletricista"${dis}>${esc(x.motivo||'')}</textarea></label>
+ ${canWrite?`<a class="pb main" data-wa="${it.id}" href="https://wa.me/" target="_blank" rel="noopener">Avisar no WhatsApp</a>`:''}
+ <p class="busy">Pedido registrado${x.por?' por '+esc(x.por):''}${x.dia?' em '+esc(br(x.dia)):''}. A administração já vê o aviso no app.</p>`:''}</div>`}
+async function marcarTec(itId,v){
+ if(!me.nome){abrirNome();return}
+ const x=ultimoExec(itId),dia=x&&x.dia===hoje()?x.dia:hoje(),eid=x&&x.dia===hoje()?exId(itId,x.dia):exId(itId,dia);
+ const novo=(execs.get(eid)||{}).tecnico===v?'':v;
+ await setExec({eid,it:itId,dia,fu:me.func},y=>{y.tecnico=novo;y.visto=false});
+ pintarItem(itId);
+ if(novo==='sim'){toast('Pedido de técnico registrado. Escreva o motivo e avise no WhatsApp.');setTimeout(()=>{const t=document.querySelector(`[data-tit="${CSS.escape(itId)}"] textarea[data-tmot]`);if(t)t.focus()},80)}
+}
+function textoWA(itId,motivo){const c=CAT[itId]||{},it=ITENS.find(i=>i.id===itId)||{};
+ return `PEDIDO DE TÉCNICO – OS ${OS.id} (${OS.ref||''})\nItem ${itId} – ${c.n||it.local||''}\nMotivo: ${motivo||'(não informado)'}\nEnviado por ${me.nome||'funcionário'} pelo app de manutenção.`}
+document.querySelector('main').addEventListener('click',e=>{
+ const b=e.target.closest('[data-tq]');if(b){const box=b.closest('[data-tit]');if(box)marcarTec(box.dataset.tit,b.dataset.tq);return}
+ const w=e.target.closest('[data-wa]');if(w){const box=w.closest('[data-tit]'),t=box&&box.querySelector('textarea[data-tmot]');w.href='https://wa.me/?text='+encodeURIComponent(textoWA(w.dataset.wa,t?t.value.trim():''));return}
+ const v=e.target.closest('[data-visto]');if(v){marcarVisto(v.dataset.visto,v.dataset.tipo);return}
+});
+document.querySelector('main').addEventListener('change',e=>{
+ const t=e.target;if(!t.matches('textarea[data-tmot]'))return;const box=t.closest('[data-tit]'),itId=box.dataset.tit,x=ultimoExec(itId);if(!x)return;
+ const eid=exId(itId,x.dia),val=t.value.slice(0,1000);if((x.motivo||'')!==val)setExec({eid,it:itId,dia:x.dia,fu:x.func},y=>{y.motivo=val;y.visto=false},true)});
+function avisosLista(){
+ const a=[];
+ for(const x of execs.values())if((x.tecnico==='sim'||x.status==='nao')&&!x.visto)a.push({tipo:'ex',id:exId(x.item,x.dia),item:x.item,quando:x.em||x.dia,por:x.por||nomeFunc(x.func),tec:x.tecnico==='sim',nao:x.status==='nao',motivo:x.motivo||''});
+ for(const[k,r]of regs)if(r.status==='nao'&&!r.viaExec&&!r.visto){const s=porS(k);if(s)a.push({tipo:'reg',id:k,item:s.it,sub:s.n,txt:s.t,quando:r.em||r.data,por:r.por,nao:true,motivo:r.obs||''})}
+ return a.sort((x,y)=>String(y.quando||'').localeCompare(String(x.quando||'')));
+}
+async function marcarVisto(id,tipo){
+ try{if(tipo==='ex'){const x=execs.get(id);if(!x)return;const y={...x,visto:true};execs.set(id,y);await Store.saveExec(id,y)}
+  else{const s=porS(id);if(!s)return;const b=base(s);b.visto=true;await salvar(s,b)}
+  renderHome();toast('Aviso marcado como visto.')}catch(e){erroSalvar(e)}}
+function renderHome(){
+ const box=$('#vHome');if(!box)return;
+ const av=papel==='func'?[]:avisosLista(),tab=document.querySelector('#tabs [data-v="home"]');
+ if(tab)tab.innerHTML='Início'+(av.length?`<span class="bdg">${av.length}</span>`:'');
+ if(abaAtual!=='home')return;
+ $('#homeAdm').hidden=papel!=='admin';
+ $('#homeAvisos').innerHTML=papel==='func'?'':(av.length?`<h2>Avisos da equipe (${av.length})</h2>`+av.slice(0,30).map(a=>{const c=CAT[a.item]||{},it=ITENS.find(i=>i.id===a.item)||{};
+  return `<div class="aviso2${a.tec?' tecn':''}"><b>${a.tec?'Pedido de técnico':'Não feito'}${a.tec&&a.nao?' e não feito':''} · ${esc(a.item)}${a.sub?'.'+a.sub:''}</b> ${esc(c.n||it.local||'')}
+  ${a.txt?`<p>${esc(a.txt.slice(0,120))}</p>`:''}${a.motivo?`<p><b>Motivo:</b> ${esc(a.motivo)}</p>`:''}
+  <p class="busy">${esc(a.por||'—')}${a.quando?' · '+esc(String(a.quando).length>10?new Date(a.quando).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):br(a.quando)):''}</p>
+  ${papel==='admin'?`<div class="row"><button class="btn" type="button" data-visto="${esc(a.id)}" data-tipo="${a.tipo}">Marcar como visto</button></div>`:''}</div>`}).join(''):'<p class="note">Nenhum aviso novo da equipe.</p>');
+ const c=contar(ALL),T=ALL.length||1,exe=c.feito+c.na,pct=Math.round(exe/T*100);
+ const R=52,L=2*Math.PI*R,seg=[[c.feito,'var(--ok)'],[c.na,'var(--na)'],[c.nao,'var(--no)']];let off=0;
+ const arcs=seg.map(([n,cor])=>{const len=n/T*L,el=`<circle r="${R}" cx="60" cy="60" fill="none" stroke="${cor}" stroke-width="14" stroke-dasharray="${len} ${L-len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`;off+=len;return el}).join('');
+ const grupos={};ALL.forEach(s=>{const g=s.it.split('.')[0];(grupos[g]=grupos[g]||[]).push(s)});
+ const linhas=Object.keys(grupos).sort((a,b)=>a-b).map(g=>{const k=contar(grupos[g]),n=grupos[g].length,w=v=>(v/n*100).toFixed(1)+'%';
+  return `<div class="grow"><span>${g} · ${esc(GRUPOS[g]||'Outros')}</span><em>${k.feito+k.na}/${n} · ${Math.round((k.feito+k.na)/n*100)}%</em><div class="gb"><i style="width:${w(k.feito)};background:var(--ok)"></i><i style="width:${w(k.na)};background:var(--na)"></i><i style="width:${w(k.nao)};background:var(--no)"></i></div></div>`}).join('');
+ $('#homeChart').innerHTML=`<h2>Execução da OS ${esc(OS.id)} · ${esc(OS.ref||'')}</h2>
+ <div class="hbig"><svg class="donut" viewBox="0 0 120 120" role="img" aria-label="${pct}% executado"><circle r="${R}" cx="60" cy="60" fill="none" stroke="var(--soft)" stroke-width="14"/>${arcs}<text x="60" y="66" text-anchor="middle" font-size="22" font-weight="800" fill="currentColor">${pct}%</text></svg>
+ <div><b>${pct}%</b><span>executado: ${exe} de ${ALL.length} atividades (${c.feito} feitas e ${c.na} não se aplicam)</span></div></div>
+ <div class="hleg"><span><i class="dot" style="background:var(--ok)"></i><b>${c.feito}</b> feitas</span><span><i class="dot" style="background:var(--na)"></i><b>${c.na}</b> N/A</span><span><i class="dot" style="background:var(--no)"></i><b>${c.nao}</b> não feitas</span><span><i class="dot" style="background:var(--soft);border:1px solid var(--line)"></i><b>${c.pend}</b> pendentes</span>${c.semfoto?`<span><b>${c.semfoto}</b> feitas sem foto</span>`:''}</div>
+ <h2>Por sistema</h2>${linhas}
+ ${papel==='func'?'<p class="note">Para registrar um serviço, abra a aba <b>Serviços</b>, toque no item, marque cada atividade e tire as fotos.</p>':''}`;
+}
 
 iniciar();
 }
