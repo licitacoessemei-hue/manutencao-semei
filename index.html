@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Registro de Manutenção</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: prática, de campo — uma prancheta de inspeção que cabe no bolso.
+   IDEA: a ficha de manutenção da OS, item a item, com carimbo de foto.
+   PICTURE: a própria lista de serviços, com a barra de progresso da OS no topo.
+   COLOUR and TYPE: branco, preto, verde feito, vermelho não feito, âmbar pendente; Figtree.
+   LAYOUT: uma coluna calma, cabeçalho fixo com abas, cartões por item. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef0f3);--mut:light-dark(#5a6069,#9aa1ab);
+--line:light-dark(#e2e4e8,#262b33);--soft:light-dark(#f4f5f7,#161a21);--card:light-dark(#ffffff,#12161c);
+--ok:#00a05a;--no:#e6261f;--na:light-dark(#6b7280,#8b93a0);--pend:#ffb400;--pri:#0a5cff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.wrap{max-width:820px;margin:0 auto;padding:0 max(4vw,14px)}
+header.top{border-bottom:1px solid var(--line);padding:18px 0 0}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.05;font-weight:800;margin:0 0 4px;text-wrap:balance}
+.sub1{color:var(--mut);margin:0 0 14px;font-size:15px}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--soft)}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 12px;font-size:14px;color:var(--mut)}
+.legend b{color:var(--ink);font-weight:600}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin-bottom:10px}
+.who b{color:var(--ink)}
+.link{background:none;border:0;color:var(--pri);padding:8px 4px;font-weight:600;min-height:40px}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px}
+.tab{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:12px 8px;font-weight:600;color:var(--mut);min-height:48px}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.note{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:14px}
+.note.warn{background:color-mix(in srgb,var(--pend) 22%,var(--bg))}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
+.search{flex:1 1 220px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);font-size:16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 13px;min-height:40px;font-size:14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grp h2{font-size:18px;margin:22px 0 8px;font-weight:800;display:flex;gap:8px;align-items:baseline}
+.grp h2 span{color:var(--mut);font-weight:500;font-size:14px}
+details.item{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px}
+details.item>summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;min-height:56px;cursor:pointer}
+details.item>summary::-webkit-details-marker{display:none}
+.iid{font-weight:800;font-variant-numeric:tabular-nums;min-width:2.6em}
+.iname{font-weight:600;line-height:1.3}
+.icount{font-size:13px;color:var(--mut);white-space:nowrap;text-align:right}
+.mini{display:block;height:4px;border-radius:2px;background:var(--soft);margin-top:4px;overflow:hidden}
+.mini i{display:block;height:100%;background:var(--ok)}
+ol.subs{list-style:none;margin:0;padding:0 14px 6px;counter-reset:s}
+li.sub{border-top:1px solid var(--line);padding:12px 0 12px 14px;position:relative}
+li.sub::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:2px;background:var(--pend)}
+li.st-feito::before{background:var(--ok)}li.st-nao::before{background:var(--no)}li.st-na::before{background:var(--na)}
+.stxt{margin:0 0 10px;font-size:15px}
+.stxt b{font-variant-numeric:tabular-nums;margin-right:4px}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sb{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-weight:600;font-size:15px}
+.sb[data-s=feito][aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.sb[data-s=nao][aria-pressed=true]{background:var(--no);border-color:var(--no);color:#fff}
+.sb[data-s=na][aria-pressed=true]{background:var(--na);border-color:var(--na);color:#fff}
+.ph{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.th{width:76px;height:76px;border-radius:8px;border:1px solid var(--line);background:var(--soft) center/cover no-repeat;padding:0}
+.pb{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+.pb.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pb svg{width:18px;height:18px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;font-size:14px;color:var(--mut)}
+.meta input{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--card);font-size:16px}
+textarea{width:100%;min-height:44px;margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);font-size:16px;resize:vertical}
+.warnl{margin:8px 0 0;font-size:14px;font-weight:600;color:light-dark(#8a5a00,#ffc94d)}
+.busy{font-size:13px;color:var(--mut)}
+.empty{padding:30px 0;color:var(--mut);text-align:center}
+/* relatório */
+.rep{padding:6px 0 60px}
+.rep h2{font-size:22px;margin:20px 0 10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.seg button{min-height:48px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.field{display:block;margin:12px 0}
+.field span{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+.field input[type=date],.field input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);font-size:16px}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}
+.check input{width:22px;height:22px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:14px 0}
+.sum div{border:1px solid var(--line);border-radius:12px;padding:12px}
+.sum b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.sum span{font-size:14px;color:var(--mut)}
+.go{width:100%;min-height:54px;border:0;border-radius:12px;background:var(--pri);color:#fff;font-weight:800;font-size:17px;margin-top:8px}
+.go:disabled{opacity:.55}
+.miss{font-size:14px;color:var(--mut);margin:8px 0 0;padding-left:18px}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal.on{display:flex}
+.box{background:var(--bg);border-radius:14px;padding:20px;width:min(440px,100%);max-height:92vh;overflow:auto}
+.box h3{margin:0 0 6px;font-size:20px}
+.box p{margin:0 0 12px;color:var(--mut);font-size:15px}
+.box img{width:100%;border-radius:10px;display:block;margin-bottom:12px}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.btn{min-height:46px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.del{color:var(--no)}
+.daynav{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;margin:14px 0 10px}
+.daynav input{min-height:48px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card);font-size:17px;font-weight:600;text-align:center}
+.nb{min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:24px;font-weight:600;line-height:1}
+.aghead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0 4px}
+.aghead h2{font-size:20px;margin:0}
+.aghead span{color:var(--mut);font-size:15px}
+.agbar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;margin-bottom:12px}.agbar i{display:block;height:100%;background:var(--ok)}
+.agitem{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:10px}
+.agitem h3{margin:0;padding:12px 14px 4px;font-size:16px;line-height:1.3}
+.addrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.chip .x{margin-left:6px;color:var(--mut);font-weight:800}
+.sel{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);font-size:16px}
+.pit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+.pit label,.psub label{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding-top:10px;cursor:pointer}
+.pit input,.psub input{width:22px;height:22px;flex:none;margin:0}
+.pit b{font-variant-numeric:tabular-nums}
+.psubs{padding:0 0 8px 32px}
+.psub label{font-size:14px;padding-top:6px;min-height:38px}
+.tag{font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+.tag.feito{background:color-mix(in srgb,var(--ok) 18%,transparent)}.tag.nao{background:color-mix(in srgb,var(--no) 18%,transparent)}.tag.na{background:var(--soft)}
+.resumo{display:grid;gap:6px;margin:8px 0}
+.resumo button{display:flex;justify-content:space-between;gap:10px;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-height:46px}
+.resumo button span{color:var(--mut);white-space:nowrap}
+.sticky{position:sticky;bottom:0;background:var(--bg);padding:8px 0 12px}
+.pick{display:grid;gap:8px;margin-bottom:8px}
+.pick button{min-height:50px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:600;font-size:16px;text-align:left;padding:0 14px}
+.svc{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px;margin-bottom:12px;position:relative}
+.svc.tec{border-color:var(--ink)}
+.tg{display:inline-block;background:var(--ink);color:var(--bg);font-size:12px;font-weight:800;border-radius:6px;padding:2px 8px;margin-bottom:8px}
+.sh{display:flex;gap:10px;align-items:flex-start}
+.sh h3{margin:0;font-size:18px;line-height:1.25}
+.sid{flex:none;font-weight:800;background:var(--ink);color:var(--bg);border-radius:8px;padding:3px 9px;font-variant-numeric:tabular-nums}
+.sm{margin:6px 0 0;color:var(--mut);font-size:14px}
+.aviso{background:color-mix(in srgb,var(--pend) 20%,var(--card));border-radius:10px;padding:10px 12px;margin:10px 0 0}
+.aviso.info{background:var(--soft)}
+.aviso b{display:block;font-size:13px}
+.aviso p{margin:2px 0 0;font-size:15px}
+.svc h4{font-size:13px;color:var(--mut);margin:14px 0 4px;font-weight:700}
+.chk label{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);font-size:15px;cursor:pointer;min-height:44px}
+.chk input{width:24px;height:24px;flex:none;margin:0}
+.chk input:checked+span{color:var(--mut);text-decoration:line-through}
+.fg{margin:0;padding-left:18px;font-size:15px}
+.tf{margin:0;display:grid;gap:2px;justify-items:center;font-size:12px;color:var(--mut)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.sb[data-es=ok][aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.sb[data-es=nao][aria-pressed=true]{background:var(--no);border-color:var(--no);color:#fff}
+.sb[data-et][aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.q{margin:14px 0 0;font-weight:600;font-size:15px}
+.dayh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:8px;margin:6px 0 12px}
+.dayh small{display:block;font-weight:800;font-size:13px;color:var(--mut)}
+.dayh strong{font-size:40px;line-height:1;font-weight:800}
+.dayh .hj{display:inline-block;background:var(--ink);color:var(--bg);font-size:12px;font-weight:800;border-radius:5px;padding:2px 7px;vertical-align:middle;margin-left:8px}
+.dayh .dr{text-align:right;font-size:14px;color:var(--mut)}.dayh .dr b{color:var(--ink)}
+.howto{border:1px solid var(--line);border-radius:12px;margin:12px 0;padding:0 14px}
+.howto summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.howto ol{margin:0 0 12px;padding-left:20px;font-size:15px}
+.who2{font-size:16px;font-weight:800;margin:18px 0 6px}
+.ent{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;background:var(--card)}
+.eh{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.eh b{flex:1 1 200px;line-height:1.3}
+.est{font-size:13px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--soft);white-space:nowrap}
+.est.ok{background:var(--ok);color:#fff}.est.nao{background:var(--no);color:#fff}
+.eg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
+.eg label,.ent .full{display:block;font-size:13px;color:var(--mut)}
+.eg input,.ent .full input,.ent .full textarea{width:100%;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);font-size:16px;margin-top:2px}
+.ent .full{margin-top:8px}
+.ent .row{margin-top:8px;justify-content:flex-start}
+.ent .btn{min-height:40px;padding:0 12px}
+.ent .exinfo{margin:8px 0 0;font-size:14px}
+.alert{display:block;width:100%;text-align:left;border:0;border-left:4px solid var(--no);background:var(--soft);border-radius:8px;padding:10px 12px;margin-bottom:6px;font-size:14px;min-height:44px}
+.alert.tecn{border-left-color:var(--ink)}
+.eqbox{border:1px solid var(--line);border-radius:12px;padding:0 12px;margin:12px 0}
+.eqbox summary{min-height:48px;display:flex;align-items:center;gap:6px;font-weight:700;cursor:pointer}
+.eqbox summary span{color:var(--mut);font-weight:500}
+#plPreview{margin-top:16px;border-top:3px solid var(--ink);padding-top:10px}
+.mres{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}
+.mres div{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.mres div.big{grid-column:1/-1;border:2px solid var(--ink)}
+.mres b{display:block;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mres div.big b{font-size:clamp(30px,8vw,40px)}
+.mres span{font-size:14px;color:var(--mut)}
+table.calc{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 12px}
+table.calc td{border-top:1px solid var(--line);padding:8px 4px;vertical-align:top}
+table.calc td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.mit{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--card)}
+.mit.desc{border-left:5px solid var(--no)}.mit.par{border-left:5px solid var(--pend)}.mit.exe{border-left:5px solid var(--ok)}
+.mh{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.mh b{flex:1 1 180px;line-height:1.3;font-size:15px}
+.crit{font-size:12px;font-weight:800;border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.mdet{font-size:13px;color:var(--mut);margin:4px 0 0}
+.mctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px;align-items:center}
+.mctl select{min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:15px;padding:0 8px}
+.mctl label{display:flex;gap:8px;align-items:center;font-size:14px;min-height:42px}
+.mctl input[type=checkbox]{width:22px;height:22px}
+.mit input.mj{width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);font-size:16px;margin-top:8px}
+.osbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.osbar .note{flex-basis:100%;margin:0}
+.osSel{display:flex;gap:8px;align-items:center;font-weight:700;font-size:14px;flex:1 1 200px}
+.osSel select{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;padding:0 8px}
+.implist{max-height:260px;overflow:auto;font-size:14px;padding-left:18px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-size:15px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+<script src="config.js"></script>
+<script>window.APP_STANDALONE=true;(()=>{let ok;const p=new Promise(r=>ok=r);window.__appPronto=ok;window.claude={use:async n=>{const c=await p;return c[n]??null}}})();</script>
+<script type="module" src="conexao.js"></script>
+<meta name="theme-color" content="#111418">
+<link rel="manifest" href="manifest.json">
+<style>
+#login{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:max(6vh,24px) 18px}
+#login .lbox{max-width:420px;margin:0 auto}
+#login h1{margin-bottom:4px}#login h2{font-size:20px;margin:22px 0 10px}
+#login label{display:block;font-size:14px;color:var(--mut);margin:12px 0}
+#login input{display:block;width:100%;min-height:48px;margin-top:4px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);font-size:16px}
+.lbtn{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:800;font-size:17px;margin-top:8px}
+.lmsg{min-height:22px;font-size:15px;margin:12px 0}.lmsg.erro{color:var(--no);font-weight:600}
+.llinks{display:grid;gap:6px;margin-top:8px}.llinks button{background:none;border:0;color:var(--ink);text-decoration:underline;font-size:15px;min-height:44px;text-align:left;padding:0}
+header.top h1{padding-right:72px}
+.sairBtn{position:absolute;top:14px;right:max(4vw,14px);background:none;border:1px solid var(--line);border-radius:8px;min-height:36px;padding:0 12px;font-size:14px;color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="login"><div class="lbox"><h1>Registro de manutenção</h1><p class="sub1">SEST SENAT B 067 · Colatina/ES</p><div class="lbody"><p class="lmsg">Carregando…</p></div></div></div>
+<header class="top"><div class="wrap">
+  <h1>Registro de manutenção</h1>
+  <p class="sub1" id="osline">OS 0948467 · Nov/26 · SEST SENAT B 067 Colatina/ES</p>
+  <div class="bar" id="bar" aria-hidden="true"></div>
+  <div class="legend" id="legend"></div>
+  <div id="osBar" class="osbar"></div>
+  <div class="who">Registrando como <b id="whoName">—</b><button class="link" id="whoBtn" type="button">trocar nome</button></div>
+</div></header>
+<nav class="tabs"><div class="wrap" role="tablist" id="tabs"></div></nav>
+<main class="wrap">
+  <div id="notes"></div>
+  <section id="vAg" hidden>
+    <div id="agTop"></div>
+    <div class="daynav"><button class="nb" id="agPrev" type="button" aria-label="Dia anterior">‹</button><input type="date" id="agDia" aria-label="Dia da agenda"><button class="nb" id="agNext" type="button" aria-label="Próximo dia">›</button></div>
+    <div id="agBody"></div>
+  </section>
+  <section id="vPlan" class="rep" hidden>
+    <div id="alertas"></div>
+    <details class="eqbox"><summary>Equipe <span id="eqConta"></span></summary>
+      <div class="chips" id="eqList"></div>
+      <div class="addrow"><input class="search" id="eqIn" type="text" placeholder="Nome do funcionário" aria-label="Nome do funcionário"><button class="btn pri" id="eqAdd" type="button">Cadastrar</button></div>
+    </details>
+    <details class="eqbox" id="dadosBox"><summary>Acessos e dados</summary>
+      <div id="acessosBox" hidden>
+        <p class="busy">Só entra no app quem estiver nesta lista. A pessoa cria a própria senha em “Primeiro acesso”, com o mesmo e-mail.</p>
+        <div id="acList"></div>
+        <div class="eg"><label>E-mail<input id="acEmail" type="email" autocomplete="off" placeholder="nome@gmail.com"></label>
+        <label>Acesso<select id="acPapel" class="sel"><option value="func">Funcionário</option><option value="acomp">Acompanhamento (só ver e gerar relatório)</option></select></label>
+        <label id="acFuncWrap">Funcionário da equipe<select id="acFunc" class="sel"></select></label></div>
+        <div class="addrow"><button class="btn pri" id="acAdd" type="button">Liberar acesso</button></div>
+      </div>
+      <div class="addrow"><button class="btn" id="bkExp" type="button">Exportar backup de todos os dados</button><button class="btn" id="bkImp" type="button" hidden>Importar backup</button></div>
+      <input type="file" id="bkArq" accept="application/json,.json" hidden>
+      <p class="busy" id="bkMsg"></p>
+    </details>
+    <h2>Agenda do dia</h2>
+    <div class="daynav"><button class="nb" id="plPrev" type="button" aria-label="Dia anterior">‹</button><input type="date" id="plDia" aria-label="Dia"><button class="nb" id="plNext" type="button" aria-label="Próximo dia">›</button></div>
+    <div id="plResumo"></div>
+    <label class="field"><span>Funcionário</span><select id="plFunc" class="sel"></select></label>
+    <p class="busy" id="plConta"></p>
+    <div id="plLista"></div>
+    <div class="addrow"><button class="btn pri" id="plAddBtn" type="button">Adicionar serviços a este dia</button><button class="btn" id="plCopiar" type="button">Repetir o dia anterior</button><button class="btn" id="plVer" type="button">Ver como o funcionário vê</button></div>
+    <div id="plPicker" hidden>
+      <div class="tools"><input class="search" id="plQ" type="search" placeholder="Buscar item ou serviço" aria-label="Buscar serviço"><label class="check"><input type="checkbox" id="plOcultar" checked> Ocultar concluídos</label></div>
+      <div id="plItens"></div>
+      <div class="sticky"><button class="btn pri" id="plFechar" type="button">Pronto</button></div>
+    </div>
+    <div id="plPreview" hidden></div>
+  </section>
+  <section id="vMed" class="rep" hidden>
+    <h2>Medição do mês</h2>
+    <p class="busy">Regra do edital (TR 17.2 e 17.5): Fatura = [(MO × IMR) + SAD + MTD] × (1 + BDI). Só a administradora vê esta aba.</p>
+    <div id="medRes"></div>
+    <label class="check"><input type="checkbox" id="medPend" checked> Contar os itens ainda pendentes como não executados (como se o mês fechasse hoje)</label>
+    <details class="eqbox" id="medPar"><summary>Valores do contrato</summary>
+      <div class="eg">
+        <label>Mão de obra mensal, sem BDI (R$)<input id="medMO" inputmode="decimal"></label>
+        <label>BDI (%)<input id="medBDI" inputmode="decimal"></label>
+        <label>SAD do mês, sem BDI (R$)<input id="medSAD" inputmode="decimal" placeholder="0,00"></label>
+        <label>MTD do mês, sem BDI (R$)<input id="medMTD" inputmode="decimal" placeholder="0,00"></label>
+      </div>
+      <p class="busy">SAD e MTD só entram com aprovação prévia da Contratante e nota fiscal (TR 10.13 e 11.5).</p>
+    </details>
+    <h2>Apuração por item</h2>
+    <div class="chips" id="medChips"></div>
+    <div id="medItens"></div>
+    <button class="go" id="medPdf" type="button">Gerar PDF da medição</button>
+    <p class="busy" id="medMsg"></p>
+  </section>
+  <section id="vList" hidden>
+    <div class="tools"><input class="search" id="q" type="search" placeholder="Buscar item ou serviço (ex.: 5.9, dreno, luminária)" aria-label="Buscar"></div>
+    <div class="chips" id="chips"></div>
+    <div id="list"><p class="empty">Carregando os serviços…</p></div>
+  </section>
+  <section id="vRep" class="rep" hidden>
+    <h2>Gerar relatório</h2>
+    <div class="seg" id="perSeg">
+      <button type="button" data-p="mes" aria-pressed="true">Mês inteiro (OS)</button>
+      <button type="button" data-p="dia" aria-pressed="false">Um dia</button>
+    </div>
+    <label class="field" id="diaWrap" hidden><span>Dia</span><input type="date" id="dia"></label>
+    <label class="field"><span>Funcionário</span><select id="repFunc" class="sel"><option value="">Todos</option></select></label>
+    <label class="field"><span>Responsável técnico (aparece na assinatura)</span><input type="text" id="resp" placeholder="Nome do responsável"></label>
+    <label class="field"><span>Observações gerais do relatório (opcional)</span><textarea id="obsG" placeholder="Ex.: serviços do item 2.2 aguardam peça"></textarea></label>
+    <label class="check"><input type="checkbox" id="incFotos" checked> Incluir as fotos</label>
+    <label class="check" id="incPendWrap"><input type="checkbox" id="incPend" checked> Listar também os pendentes</label>
+    <div class="sum" id="sum"></div>
+    <div id="missWrap"></div>
+    <button class="go" id="goPdf" type="button">Gerar e baixar PDF</button>
+    <p class="busy" id="pdfMsg"></p>
+  </section>
+</main>
+<input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fGal" accept="image/*" multiple hidden>
+<div class="modal" id="mName"><div class="box">
+  <h3>Quem está registrando?</h3><p>Seu nome vai junto de cada serviço marcado e em cada foto.</p>
+  <div id="nameList" class="pick"></div>
+  <label class="field" id="nameField"><span>Seu nome</span><input type="text" id="nameIn" autocomplete="name"></label>
+  <div class="row"><button class="btn pri" id="nameOk" type="button">Salvar</button></div>
+</div></div>
+<div class="modal" id="mPhoto"><div class="box">
+  <img id="bigImg" alt="Foto do serviço">
+  <div class="row"><button class="btn del" id="phDel" type="button">Apagar foto</button><button class="btn pri" id="phClose" type="button">Fechar</button></div>
+</div></div>
+<div class="modal" id="mImp"><div class="box">
+  <h3>Incluir nova OS</h3>
+  <div id="impBody"></div>
+  <input type="file" id="impArq" accept="application/pdf,.pdf" hidden>
+  <div class="row"><button class="btn" id="impFechar" type="button">Fechar</button><button class="btn" id="impEscolher" type="button">Escolher PDF</button><button class="btn pri" id="impSalvar" type="button" hidden>Salvar e usar como OS do mês</button></div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const OS_FIXO={unidade:'B 067 - COLATINA/ES',contrato:'SEST: 887 / SENAT: 358',
+ contratante:'SEST - Serviço Social do Transporte / SENAT - Serviço Nacional de Aprendizagem do Transporte',
+ contratada:'SEMEI - Serviço de Manutenção Elétrica e Industrial Ltda - CNPJ 35.356.190/0001-69'};
+const OS_INICIAL={id:'0948467',num:'2026/03',ref:'Nov/26',mes:'3',sei:'000008013-7/2026',itens:[
+ {
+  "id": "1.1",
+  "local": "Instalação e Equipamentos de Prevenção e Combate a Incêndio",
+  "crit": "1",
+  "subs": [
+   "Realizar manutenção preventiva geral em todos os componentes do sistema de prevenção e combate a incêndio"
+  ]
+ },
+ {
+  "id": "1.5",
+  "local": "Inspeções visuais e manutenções corretivas do Sistema de Proteção contra Desacarga Atmosférica (SPDA)",
+  "crit": "1",
+  "subs": [
+   "Verificar o estado geral dos componentes dos sistemas de aterramento, eliminando, por meios adequados, os focos de corrosão e/ou substituindo, se necessário, os elementos danificados, Inspecionar as ligações dos diversos componentes da instalação ao sistema de aterramento, observando sua perfeita continuidade elétrica, verificando, ainda, a necessidade de melhoria das instalações",
+   "Verificar a integridade dos cabos de interligação e descida, eliminando ligações e/ou contatos indevidos, bem como conferindo se a(s) conexão(ões) a terra se encontram em perfeito estado",
+   "Verificar o estado de conservação das hastes e isoladores",
+   "Apertar os bornes que ligam as hastes aos cabos",
+   "Eliminar corrosão de partes metálicas",
+   "Verificar a continuidade do cabo- terra e tubulação",
+   "Testar a continuidade dos condutores de interligação e descida",
+   "Examinar as conexões das hastes, realizando a limpeza e reapertos",
+   "Verificar as condições das caixas de inspeção, efetuando a limpeza, os reparos devidos e/ou, se necessário, a substituição/colocação de tampas",
+   "Verificar a fixação da base, mastro, captor e demais itens do conjunto, realizando os apertos e reforços necessários"
+  ]
+ },
+ {
+  "id": "1.6",
+  "local": "Verificação geral e manutenção dos detectores do Sistema de Detecção e Alarme de Incendio",
+  "crit": "1",
+  "subs": [
+   "Verificar se os leds dos detectores indicam corretamente o seu funcionamento, Inspecionar e substituir os detectores, se necessário, quando houver reativação de um sistema que está desativado por tempo superior a seis meses",
+   "Inspecionar e substituir os detectores, se necessário, quando houver detectores apresentando avarias mecânicas ou corrosão interna",
+   "Verificar o estado geral das lâmpadas, fusíveis, chaves e comando da central, aspecto e condições de operação"
+  ]
+ },
+ {
+  "id": "1.7",
+  "local": "Manutenção das baterias e componentes auxiliares do Sistema de Detecção e Alarme de Incendio",
+  "crit": "1",
+  "subs": [
+   "Realizar inspeção visual do estado geral das baterias",
+   "Medir tensões e densidade dos eletrólitos da bateria, de acordo com as instruções do fabricante",
+   "Fazer limpeza geral e passar vaselina nos terminais da bateria, se necessário",
+   "Realizar medição do consumo dos circuitos de detecção, alarme e comandos auxiliares do sistema",
+   "Realizar simulação de defeitos e fogo através dos dispositivos disponíveis na central, com a finalidade de verificar a atuação de indicadores sonoros e visuais",
+   "Medir a resistência de terra do sistema de aterramento",
+   "Testar a isolação entre os condutores e a terra nos circuitos de detecção, alarmes e auxiliares"
+  ]
+ },
+ {
+  "id": "1.8",
+  "local": "Testes funcionais e simulações do Sistema de Detecção e Alarme de Incendio",
+  "crit": "1",
+  "subs": [
+   "Fazer teste por amostragem da operação dos detectores em cada circuito",
+   "Testar o retardador do alarme, que deverá disparar 60 segundos após o acionamento em um pavimento, se o responsável pelo painel central não atender",
+   "Verificar se a máxima queda de tensão nos circuitos de detecção não ultrapassa 2% e se nos circuitos de alarme não ultrapassa 10%",
+   "Testar a operação dos acionadores manuais",
+   "Ensaiar um detector térmico ou termovelocimétrico de cada laço, variando de detector em cada teste, verificando se os de temperatura fixa operam no máximo com 10% acima da temperatura nominal de operação e os ermovelocimétricos no máximo em 15 segundos, quando atingido o seu gradiente de temperatura, de acordo com os procedimentos definidos pelo fabricante",
+   "Ensaiar um detector iônico de fumaça de cada laço ou setor, variando de detector em cada teste, verificando se atuam dentro de no máximo 1 minuto quando sensibilizados",
+   "Ensaiar os detectores de chamas de acordo com as instruções do fabricante",
+   "Verificar se os detectores estão adequadamente conectados e energizados, segundo as recomendações dos fabricantes e das normas técnicas",
+   "Apertar as fixações e verificar os terminais",
+   "Verificar a ligação para terra",
+   "Limpar cuidadosamente o conjunto",
+   "Testar a indicação de circuito aberto e curto circuito (circuito fechado), verificar o desarme da catracas na atuação do alarme de incendio"
+  ]
+ },
+ {
+  "id": "1.11",
+  "local": "Sistema hidráulico - Caixa do hidrômetro",
+  "crit": "1",
+  "subs": [
+   "Verificar o funcionamento do hidrômetro",
+   "Realizar limpeza completa da caixa (interna e externa)",
+   "Lubrificar e ajustar dobradiças e fechos",
+   "Corrigir pontos de corrosão e retocar pintura",
+   "Efetuar leitura diária e elaborar relatório semanal das medições"
+  ]
+ },
+ {
+  "id": "2.1",
+  "local": "Unidade evaporadora (split, cassete ou fan coil)",
+  "crit": "2",
+  "subs": [
+   "Verificar e eliminar sujeiras, danos e corrosão nas serpentinas, bandejas de condensado e carcaça",
+   "Verificar a fixação dos elementos, grelhas e dispositivos de bloqueio e balanceamento",
+   "Realizar limpeza e desinfecção de filtros de ar, bandeja de condensado e dreno",
+   "Realizar medição da vazão de ar, temperatura e diferencial de pressão de filtros",
+   "Verificar o funcionamento do sistema de drenagem e integridade do siolamento térmico",
+   "Avaliar estado de sensores, termostatos e controles eletrônicos",
+   "Verificar nível de ruído e vibração da unidade interna",
+   "Verificar funcionamento normal do sistema e consumo elétrico",
+   "Realizar substituição do equipamento, caso necessário (material aplicado)"
+  ]
+ },
+ {
+  "id": "2.2",
+  "local": "Unidade condensadora",
+  "crit": "2",
+  "subs": [
+   "Verificar e eliminar sujeiras, danos e corrosão",
+   "Verificar a fixação, nivelamento e estabilidade do sistema",
+   "Avaliar ruído e estado dos mancais",
+   "Verificar a tensão e alinhamento das correias para evitar escorregamento",
+   "Verificar pressões de operação (alta e baixa) e temperatura de descarga do compressor",
+   "Verificar vazamentos de gás refrigerante e realizar teste de estanqueidade, se necessário",
+   "Avaliar funcionamento dos amortecedores de vibração e suporte mecânico",
+   "Verificar a instalação dos protetores de polias e correias; realizar operações de acionamento e desligamento diariamente, conforme cronograma da fiscalização",
+   "Lubrificar os mancais e rolamentos conforme recomndação do fabricante",
+   "Verificar controle de vazão e pressostatos",
+   "Verificar aterramento e integridade elétrica do circuito de alimentação",
+   "Realizar substituição do equipamento, caso necessário (material aplicado)"
+  ]
+ },
+ {
+  "id": "2.3",
+  "local": "Sistema de drenagem e bandeja de condensado",
+  "crit": "2",
+  "subs": [
+   "Limpar bandeja de condensado e verificar nível de escoamento do dreno",
+   "Verificar inclinação, fixação e estanqueidade das tubulações de drenagem",
+   "Realizar aplicação de solulção sanitizante ou pastilha biocidad para controle microbiológico",
+   "Substituir trechos de dreno danificados, quando necessário"
+  ]
+ },
+ {
+  "id": "2.4",
+  "local": "Documentação e registro de controle de qualidade do ar (ambientes climatizados)",
+  "crit": "2",
+  "subs": [
+   "Atualizar registro de manutenção preventiva e corretiva",
+   "Manter checklist assinado pelo responsável técnico com número de ART/RRT",
+   "Emitir relatório mensal de execução e conformidade com Plano de Manutenção, Operação e Controle (PMOC)",
+   "Armazenar histórico de medições, laudos e intervenções conforme Lei nº 13.589/2018",
+   "Emitir relatório técnico de conformidade dos parâmetros ambientais: avaliar velocidade do ar, concentração do CO₂ e renovação de ar exterior, entre outros, conforme Resolução RE 9/2003"
+  ]
+ },
+ {
+  "id": "2.5",
+  "local": "Bocas de ar para insuflamento e retorno de ar",
+  "crit": "2",
+  "subs": [
+   "Verificar e eliminar sujeiras, danos e corrosão",
+   "Verificar a fixação dos elementos e dispositivos de bloqueio e balanceamento",
+   "Realizar medição da vazão",
+   "Verificar o funcionamento normal do sistema",
+   "Realizar substituição do equipamento, caso necessário (material aplicado)"
+  ]
+ },
+ {
+  "id": "2.6",
+  "local": "Exaustores",
+  "crit": "2",
+  "subs": [
+   "Verificar e eliminar sujeiras, danos e corrosão",
+   "Verificar a fixação e o nivelamento do sistema",
+   "Avaliar ruído e estado dos mancais",
+   "Verificar a tensão das correias para evitar escorregamento",
+   "Verificar eventuais vazamentos nas ligações flexíveis",
+   "Avaliar funcionamento dos amortecedores de vibração",
+   "Verificar a instalação dos protetores de polias e correias; realizar operações de acionamento e desligamento diariamente, conforme cronograma da fiscalização",
+   "Lubrificar os mancais e verificar o controle de vazão",
+   "Realizar substituição do equipamento, caso necessário (material aplicado)"
+  ]
+ },
+ {
+  "id": "3.1",
+  "local": "Coberturas e calhas pluviais",
+  "crit": "1",
+  "subs": [
+   "Verificar a integridade das telhas; substituir peças trincadas ou quebradas",
+   "Realizar teste de estanqueidade com água corrente, identificando possíveis pontos de infiltração"
+  ]
+ },
+ {
+  "id": "3.4",
+  "local": "Impermeabilização da cobertura",
+  "crit": "1",
+  "subs": [
+   "Verificar descolamento da manta asfáltica junto às paredes e realizar correções",
+   "Inspecionar quinas vivas da cobertura e pisos quanto a pontos rompidos ou infiltrações"
+  ]
+ },
+ {
+  "id": "4.1",
+  "local": "Sistemas de dados e voz",
+  "crit": "3",
+  "subs": [
+   "Testar a continuidade das linhas lógicas com instrumento apropriado",
+   "Verificar a performance das linhas, avaliando compatibilidade com as categorias especificadas (cat.5e, cat.6 etc.) e identificando falhas como atenuações, interferências, curto-circuito e inversões de pares",
+   "Verificar a integridade do isolamento dos cabos e conectores, substituindo os elementos danificados",
+   "Inspecionar a sequência de saída ou conexão dos condutores, conforme a configuração da linha",
+   "Avaliar a impedância instalada no início e fim dos cabos lógicos, quando aplicável",
+   "Conferir a identificação das linhas, instalando anilhas plásticas no início/fim e nos pontos de uso, se necessário"
+  ]
+ },
+ {
+  "id": "5.5",
+  "local": "Sistema geral",
+  "crit": "1",
+  "subs": [
+   "Para unidades com carga instalada superior a 75 kW, constituir e manter atualizado o Prontuário de Instalações Elétricas (PIE), conforme item 10.2.4 da NR-10, contendo no mínimo: – Procedimentos e instruções técnicas e administrativas de segurança e saúde relacionados à NR-10, com descrição das medidas de controle implementadas; – Documentação de inspeções e medições dos sistemas de aterramento e de proteção contra descargas atmosféricas; – Especificações e registros de equipamentos de proteção coletiva (EPC) e individual (EPI), bem como do ferramental utilizado; – Documentos que comprovem a qualificação, habilitação, capacitação, autorização e treinamentos dos trabalhadores envolvidos com instalações elétricas; – Resultados de ensaios de isolação elétrica em EPIs e EPCs, conforme periodicidade estabelecida na norma; – Certificações de conformidade de equipamentos e materiais utilizados em áreas classificadas; – Relatórios técnicos atualizados com recomendações, prazos e cronogramas de adequações das instalações, contemplando todos os aspectos citados acima"
+  ]
+ },
+ {
+  "id": "5.7",
+  "local": "Infraestrutura elétrica (Eletrodutos, Eletrocalhas, caixas de passagem e de tomada)",
+  "crit": "1",
+  "subs": [
+   "Inspecionar as tubulações aparentes (eletrodutos, eletrocalhas, canaletas etc.), verificando integridade física, alinhamento e fixações",
+   "Efetuar reaperto ou reforço das conexões e junções (caixas, luvas, buchas etc.) e dos elementos de fixação (abraçadeiras, vergalhões, garras etc.), substituindo peças danificadas",
+   "Verificar a presença de água ou umidade excessiva no interior dos eletrodutos e caixas, realizando a secagem com equipamento apropriado, se necessário",
+   "Corrigir pontos de conexão que apresentem risco à segurança, substituindo ou ajustando os materiais com uso de componentes adequados (cavaletes, luvas, prensa- cabos etc.)",
+   "Verificar danos na isolação de cabos e fios, sinais de curto-circuito ou fuga de corrente para partes metálicas, promovendo os reparos e substituições devidas",
+   "Realizar limpeza externa das tubulações aparentes e tampas das caixas, removendo sujeira, poeira e resíduos acumulados"
+  ]
+ },
+ {
+  "id": "5.9",
+  "local": "Iluminação de emergência",
+  "crit": "1",
+  "subs": [
+   "Simular falha de energia elétrica e verificar se todas as luminárias de emergência acendem corretamente e permanecem acesas por, no mínimo, 15 minutos, conforme exigência normativa",
+   "Verificar o estado geral das luminárias: carcaça, conectores, fixações e acionamento",
+   "Avaliar e registrar o nível de carga das baterias, eletrólito (quando aplicável), e funcionamento dos LEDs e fusíveis",
+   "Substituir imediatamente luminárias ou componentes com falha de autonomia ou mau funcionamento",
+   "Manter registro dos testes realizados, com data, responsáveis e resultados"
+  ]
+ },
+ {
+  "id": "5.10",
+  "local": "Iluminação Interna e Externa",
+  "crit": "1",
+  "subs": [
+   "Verificar o funcionamento das luminárias internas e externas da Unidade, identificando pontos com falhas ou lâmpadas queimadas",
+   "Realizar a substituição imediata das lâmpadas ou componentes danificados",
+   "Avaliar a uniformidade da iluminação nos ambientes, sinalizando a necessidade de ajustes ou reforço do sistema, quando aplicável",
+   "Registrar as substituições realizadas, mantendo controle de materiais aplicados e locais atendidos"
+  ]
+ },
+ {
+  "id": "5.11",
+  "local": "Sistema de iluminação (Manutenção funcional básica e corretiva)",
+  "crit": "1",
+  "subs": [
+   "Testar o funcionamento dos interruptores e substituir os que apresentarem mau contato ou danos",
+   "Verificar o acionamento dos circuitos de iluminação por comando manual ou automático (relés, sensores, controladores), ajustando a programação se necessário",
+   "Corrigir tremulações ou oscilações em lâmpadas causadas por variações elétricas ou ambiente climatizado",
+   "Verificar tonalidade de luz e substituir lâmpadas que destoem do padrão visual do ambiente",
+   "Realizar reaperto e reforço da fixação das luminárias e seus componentes",
+   "Substituir luminárias ou equipamentos que apresentem falha irreversível de funcionamento (Material Aplicado)"
+  ]
+ },
+ {
+  "id": "5.12",
+  "local": "Sistema de iluminação (Manutenção preventiva elétrica e estrutural)",
+  "crit": "1",
+  "subs": [
+   "Executar limpeza completa das luminárias (refletores, difusores, aletas, soquetes e terminais), utilizando solução adequada para componentes elétricos",
+   "Verificar se as conexões elétricas estão em conformidade com os diagramas dos reatores/dispositivos de partida",
+   "Corrigir curto-circuitos, sobreaquecimentos ou ligações com tensão fora do padrão",
+   "Verificar integridade da isolação de cabos e conexões, reparando ou substituindo componentes com avarias",
+   "Inspecionar o aterramento das luminárias e corrigir falhas, se identificadas"
+  ]
+ },
+ {
+  "id": "5.15",
+  "local": "Tomadas, plugs e ligações (conservação física, limpeza e prevenção de sobrecarga)",
+  "crit": "1",
+  "subs": [
+   "Verificar o estado de conservação dos espelhos e tampas das tomadas, realizando fixação ou substituição, se necessário",
+   "Limpar internamente as caixas de tomadas, removendo sujeiras, umidade e sinais de corrosão",
+   "Verificar o estado das conexões internas, realizando reapertos e avaliando a integridade dos componentes isolantes",
+   "Verificar sinais de sobreaquecimento causados por sobrecarga, subdimensionamento ou danos nos condutores",
+   "Inspecionar o uso excessivo de extensões ou “Ts” em um mesmo ponto, recomendando a redistribuição das cargas ou o redimensionamento do circuito de alimentação"
+  ]
+ },
+ {
+  "id": "6.5",
+  "local": "GERAL",
+  "crit": "2",
+  "subs": [
+   "Realizar inspeção termográfica nas conexões dos quadros de inversores, stringbox e transformadores (quando houver)",
+   "Identificar e registrar pontos de aquecimento anormal ou mau contato",
+   "Emitir relatório técnico detalhado contendo imagens térmicas, localizações, observações e recomendações de correção"
+  ]
+ },
+ {
+  "id": "6.6",
+  "local": "GERAL",
+  "crit": "2",
+  "subs": [
+   "Identificar o inversor correspondente ao trecho dos módulos a serem limpos e desligá-lo conforme procedimento de segurança",
+   "Realizar a limpeza dos painéis fotovoltaicos utilizando água conforme as recomendações do fabricante, evitando abrasivos ou produtos agressivos",
+   "Garantir que a limpeza ocorra em horário apropriado (preferencialmente no início da manhã ou fim da tarde), evitando choque térmico sobre os módulos",
+   "Registrar os serviços realizados com data, local, volume de água utilizado e observações técnicas"
+  ]
+ },
+ {
+  "id": "6.8",
+  "local": "EMISSÃO DE RELATÓRIOS DE GERAÇÃO E OPERAÇÃO E ACOMPANHAMENTO DA GERAÇÃO E DESEMPENHO DO SISTEMA",
+  "crit": "2",
+  "subs": [
+   "Verificar falhas ou alertas no menu do inversor e registrar as ocorrências",
+   "Emitir relatório mensal consolidado com os dados de geração de energia do sistema fotovoltaico, comparando com o consumo elétrico da Unidade",
+   "Acompanhar o desempenho do sistema por meio de plataforma de monitoramento remoto",
+   "Acionar a equipe de manutenção corretiva em caso de falhas, anomalias ou queda de desempenho detectada nos relatórios ou pelo sistema de monitoramento"
+  ]
+ },
+ {
+  "id": "8.1",
+  "local": "Esquadria de Alumínio",
+  "crit": "3",
+  "subs": [
+   "Realizar limpeza geral das esquadrias de alumínio, incluindo trilhos, batentes e componentes de vedação",
+   "Remover acúmulo de sujeira, poeira ou resíduos que possam prejudicar o funcionamento ou vedação"
+  ]
+ },
+ {
+  "id": "8.5",
+  "local": "Esquadrias metálicas",
+  "crit": "3",
+  "subs": [
+   "Verificar a estanqueidade de janelas e executar vedação se identificada infiltração",
+   "Verificar funcionamento de portas metálicas: dobradiças, trincos, fechaduras e batentes, realizando regulagem e lubrificação (grafite ou óleo adequado)",
+   "Verificar se há vidros quebrados ou estruturas de fixação danificadas",
+   "Avaliar o estado de conservação geral e remover corrosões ou repintar, conforme necessidade"
+  ]
+ },
+ {
+  "id": "9.2",
+  "local": "Estrutura metálica",
+  "crit": "1",
+  "subs": [
+   "Verificar o estado geral de conservação da estrutura metálica (vigas, pilares, treliças, suportes etc.)",
+   "Reapertar conexões e parafusos soltos",
+   "Remover pontos de oxidação e aplicar fundo anticorrosivo local",
+   "Efetuar repintura de áreas desgastadas ou expostas, conforme especificações técnicas",
+   "Inspecionar soldas visíveis quanto a fissuras ou trincas",
+   "Limpar a superfície metálica e retirar resíduos acumulados que possam acelerar o processo de corrosão"
+  ]
+ },
+ {
+  "id": "10.2",
+  "local": "Paisagismo (Grelhas e Lajes Ajardinadas)",
+  "crit": "2",
+  "subs": [
+   "Limpar grelhas de drenagem e verificar presença de raízes que possam ter invadido as tubulações dos jardins sobre lajes",
+   "Remover resíduos que possam comprometer o escoamento da água pluvial"
+  ]
+ },
+ {
+  "id": "10.3",
+  "local": "Paisagismo (Adubação)",
+  "crit": "2",
+  "subs": [
+   "Realizar adubação dos jardins conforme cronograma padrão: - Maio: aplicação de substrato para proteção contra o frio; - Novembro: adubação com nutrientes; - Fevereiro: complementação nutricional",
+   "Ajustar o cronograma conforme resultado de análise de solo ou diagnose foliar que indique deficiência nutricional"
+  ]
+ },
+ {
+  "id": "11.1",
+  "local": "Brizes Metálicos (Conservação e Limpeza)",
+  "crit": "2",
+  "subs": [
+   "Verificar o estado de conservação dos brises metálicos, identificando corrosões, danos ou deformações",
+   "Realizar limpeza superficial com pano úmido e produtos neutros",
+   "Remover pontos de corrosão leve com escova metálica e, se necessário, reaplicar pintura corretiva pontual"
+  ]
+ },
+ {
+  "id": "11.2",
+  "local": "Brizes Metálicos (Fixações e Articulações)",
+  "crit": "2",
+  "subs": [
+   "Realizar reaperto dos parafusos de fixação dos brises metálicos",
+   "Verificar e corrigir folgas ou travamentos nas articulações, garantindo funcionamento adequado e seguro",
+   "Substituir elementos de fixação danificados ou oxidados, se necessário"
+  ]
+ },
+ {
+  "id": "13.1",
+  "local": "Instalação Hidrossanitária (geral)",
+  "crit": "2",
+  "subs": [
+   "Limpar sifões de pias, tanques e lavatórios, corrigindo eventuais vazamentos",
+   "Limpar caixas sifonadas, caixas de gordura e de esgoto",
+   "Verificar funcionamento das válvulas de descarga e motobombas",
+   "Testar abertura/fechamento dos registros dos reservatórios",
+   "Verificar vazamentos ocultos pelo hidrômetro com teste de estanqueidade",
+   "Limpar aeradores de torneiras e crivos de chuveiros",
+   "Realizar limpeza preventiva das calhas pluviais antes e após os períodos chuvosos",
+   "Realizar troca de equipamento, caso necessário (Material Aplicado)"
+  ]
+ },
+ {
+  "id": "13.4",
+  "local": "Louças e metais (fixação e integridade)",
+  "crit": "2",
+  "subs": [
+   "Verificar vazamentos, trincas ou folgas em vasos, lavatórios, pias e acessórios",
+   "Testar fixação e funcionamento de saboneteiras, papeleiras, tampas de vaso e similares",
+   "Realizar vedação com silicone em pias e lavatórios, quando necessário",
+   "Rejuntar ou restaurar juntas nos bojos e louças sanitárias",
+   "Realizar troca de equipamento, caso necessário"
+  ]
+ },
+ {
+  "id": "13.5",
+  "local": "Louças e Metais Sanitários (bolsas de ligação)",
+  "crit": "2",
+  "subs": [
+   "Verificar o estado e a vedação das bolsas de ligação entre bacias sanitárias e tubos de esgoto",
+   "Testar o funcionamento e a integridade do sistema de descarga"
+  ]
+ },
+ {
+  "id": "13.7",
+  "local": "Sistemas de águas pluviais (inspeção e limpeza)",
+  "crit": "2",
+  "subs": [
+   "Inspecionar visualmente tubulações pluviais aparentes",
+   "Verificar vazamentos em juntas de calhas, condutores e rufos",
+   "Verificar fixação de chapins e elementos de captação",
+   "Realizar limpeza dos ralos, calhas, caixas de inspeção e bueiros"
+  ]
+ },
+ {
+  "id": "13.9",
+  "local": "Sistemas de esgoto (inspeção e manutenção)",
+  "crit": "2",
+  "subs": [
+   "Verificar odores, entupimentos e transbordamentos em ralos, caixas e tubulações",
+   "Corrigir vazamentos e identificar pontos com refluxo ou inclinação inadequada",
+   "Verificar saídas de ventilação e fixação das conexões",
+   "Avaliar tampas, caixas de passagem/coletora/gordura quanto à vedação e conservação",
+   "Retocar pintura das tubulações aparentes quando necessário"
+  ]
+ },
+ {
+  "id": "13.11",
+  "local": "Sistemas hidráulico - ramal de entrada concessionária",
+  "crit": "2",
+  "subs": [
+   "Verificar vazamentos, entupimentos ou danos no ramal de entrada entre o hidrômetro e os reservatórios",
+   "Testar vedação do registro geral e avaliar funcionamento de válvulas e registros",
+   "Verificar nível dos reservatórios e presença de resíduos ou substâncias poluentes",
+   "Inspecionar violação da tubulação ou existência de ligações clandestinas",
+   "Realizar teste de perdas observando giro do hidrômetro com registros internos fechados"
+  ]
+ },
+ {
+  "id": "13.12",
+  "local": "Sistemas hidrosanitários (geral)",
+  "crit": "2",
+  "subs": [
+   "Verificar funcionamento, vedação e conservação dos registros, válvulas e torneiras",
+   "Inspecionar válvulas de retenção, barriletes e torneiras automáticas (sensor/pressão)",
+   "Testar chuveiros e duchas, observando vazamentos e oxidações",
+   "Verificar regulagem e estado dos mictórios e válvulas de descarga",
+   "Lubrificar registros e válvulas e ajustar canoplas e metais soltos",
+   "Corrigir ou relatar desgaste de conexões, anéis de vedação e pintura de tubulações aparentes",
+   "Realizar troca de equipamento, caso necessário"
+  ]
+ },
+ {
+  "id": "15.2",
+  "local": "Forro e carpete",
+  "crit": "2",
+  "subs": [
+   "Verificar presença de umidade, mofo, trincas ou danos no forro e carpete",
+   "Identificar e substituir peças danificadas, descoladas ou com desgaste acentuado",
+   "Avaliar necessidade de limpeza técnica do carpete conforme uso"
+  ]
+ },
+ {
+  "id": "15.4",
+  "local": "Piso Cimentado/ Acabado em Concreto",
+  "crit": "2",
+  "subs": [
+   "Inspecionar a integridade das canaletas, ralos, grelhas e coletores nos pisos em concreto",
+   "Remover detritos acumulados e realizar limpeza com água e escova de cerdas duras",
+   "Avaliar aderência e possível recalque do piso"
+  ]
+ },
+ {
+  "id": "15.5",
+  "local": "Piso Intertravado (Inspeção)",
+  "crit": "2",
+  "subs": [
+   "Inspecionar assentamento e nivelamento do piso intertravado",
+   "Identificar deslocamentos, afundamentos ou peças soltas, realizando ajustes e reposição quando necessário"
+  ]
+ },
+ {
+  "id": "15.8",
+  "local": "Cerâmico e Pedras Naturais (Proteção de Juntas)",
+  "crit": "3",
+  "subs": [
+   "Aplicar protetor de superfície à base de politetrafluoretileno nas argamassas de rejuntamento",
+   "Proteger as juntas contra umidade, fungos e manchas"
+  ]
+ },
+ {
+  "id": "15.10",
+  "local": "Piso granitina (Limpeza)",
+  "crit": "2",
+  "subs": [
+   "Realizar limpeza e enceramento do piso com aplicação de cera à base de água",
+   "Utilizar pano, rodo e equipamentos de limpeza adequados"
+  ]
+ },
+ {
+  "id": "19.1",
+  "local": "PORTAS E CORREDORES",
+  "crit": "3",
+  "subs": [
+   "Verificação de obstruções nos acessos e circulação interna",
+   "Conferência da largura mínima exigida e possíveis interferências",
+   "Teste de operação das portas, garantindo fechamento e abertura sem esforço excessivo",
+   "Inspeção das dobradiças, puxadores e maçanetas para garantir funcionamento adequado",
+   "Verificar a sinalização visual, tátil e auditiva, visando o acesso de pessoas com mobilidade reduzida, cadeirantes, cegas e surdas"
+  ]
+ },
+ {
+  "id": "19.3",
+  "local": "RAMPAS E DESNÍVEIS",
+  "crit": "3",
+  "subs": [
+   "Inspeção da superfície da rampa quanto a irregularidades e desníveis",
+   "Verificação dos corrimãos quanto à fixação e integridade estrutural",
+   "Conferência da sinalização de piso e visual"
+  ]
+ },
+ {
+  "id": "19.4",
+  "local": "CALÇADAS",
+  "crit": "3",
+  "subs": [
+   "Inspeção de passeios acessíveis (largura mínima de 1,50m)",
+   "Verificação de superfície do piso regular, firme e antiderrapante"
+  ]
+ },
+ {
+  "id": "19.5",
+  "local": "ESTACIONAMENTO",
+  "crit": "3",
+  "subs": [
+   "Verificação de vagas reservadas para PcD e Idosos bem sinalizadas e nas dimensões adequadas"
+  ]
+ },
+ {
+  "id": "19.8",
+  "local": "ÁREA DE GIRO",
+  "crit": "3",
+  "subs": [
+   "Verificação se a área de giro mínima está preservada, sem interferências de mobiliários ou objetos",
+   "Ajuste ou realocação de itens que comprometam a circulação"
+  ]
+ },
+ {
+  "id": "19.9",
+  "local": "BARRAS DE APOIO",
+  "crit": "3",
+  "subs": [
+   "Inspeção das barras quanto à fixação e resistência",
+   "Verificação de corrosão ou danos estruturais",
+   "Teste de carga para garantir segurança do usuário"
+  ]
+ },
+ {
+  "id": "19.10",
+  "local": "ACESSÓRIOS",
+  "crit": "3",
+  "subs": [
+   "Conferência da altura e acessibilidade dos acessórios",
+   "Teste de funcionamento para garantir operação sem esforço excessivo"
+  ]
+ },
+ {
+  "id": "19.12",
+  "local": "ASSENTOS RESERVADOS",
+  "crit": "3",
+  "subs": [
+   "Inspeção do estado dos assentos, garantindo segurança e conforto",
+   "Conferência da sinalização identificando o assento como acessível"
+  ]
+ },
+ {
+  "id": "19.15",
+  "local": "ILUMINAÇÃO DOS AMBIENTES",
+  "crit": "3",
+  "subs": [
+   "Teste do nível de iluminação para garantir boa visibilidade",
+   "Substituição de lâmpadas queimadas ou ineficientes"
+  ]
+ },
+ {
+  "id": "19.16",
+  "local": "ALARMES SONOROS E VISUAIS",
+  "crit": "3",
+  "subs": [
+   "Teste dos alarmes sonoros e visuais para garantir bom funcionamento",
+   "Substituição de itens quebrados ou ineficientes"
+  ]
+ },
+ {
+  "id": "19.17",
+  "local": "SAÍDAS DE EMERGÊNCIA",
+  "crit": "3",
+  "subs": [
+   "Inspeção das portas de saída de emergência quanto ao funcionamento e acessibilidade",
+   "Verificação da sinalização de saída"
+  ]
+ },
+ {
+  "id": "19.18",
+  "local": "EQUIPAMENTOS DE SEGURANÇA",
+  "crit": "3",
+  "subs": [
+   "Conferência da altura de instalação conforme exigências normativas",
+   "Garantia de acesso livre e desobstruído aos equipamentos"
+  ]
+ }
+]};
+let OS={...OS_FIXO,...OS_INICIAL},ITENS=OS_INICIAL.itens;
+const osLista=new Map([[OS_INICIAL.id,OS_INICIAL]]);let osAtualId=OS_INICIAL.id,osVerId=null;
+const CAT={"1.1":{"n":"Instalação e Equipamentos de Prevenção e Combate a Incêndio","c":"Bombeiros","h":"","t":"Empresa de incêndio","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"1.5":{"n":"Inspeções visuais e manutenções corretivas do Sistema de Proteção contra Desacarga Atmosférica (SPDA)","c":"Bombeiros","h":"","t":"Eletrotécnico (NR-10)","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"1.6":{"n":"Verificação geral e manutenção dos detectores do Sistema de Detecção e Alarme de Incendio","c":"Bombeiros","h":"","t":"Eletrotécnico (NR-10)","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"1.7":{"n":"Manutenção das baterias e componentes auxiliares do Sistema de Detecção e Alarme de Incêndio","c":"Bombeiros","h":"","t":"Eletrotécnico (NR-10)","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"1.8":{"n":"Testes funcionais e simulações do Sistema de Detecção e Alarme de Incêndio","c":"Bombeiros","h":"","t":"Eletrotécnico (NR-10)","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"1.11":{"n":"Sistema hidráulico - Caixa do hidrômetro","c":"Hidrossanitário","h":"","t":"","a":[],"f":["A caixa do hidrômetro antes e depois da limpeza.","O hidrômetro com a leitura visível."]},"2.1":{"n":"Unidade evaporadora (split, cassete ou fan coil)","c":"Climatização","h":"","t":"Técnico de refrigeração","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"2.2":{"n":"Unidade condensadora","c":"Climatização","h":"","t":"Técnico de refrigeração","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"2.3":{"n":"Sistema de drenagem e bandeja de condensado","c":"Climatização","h":"","t":"Técnico de refrigeração","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"2.4":{"n":"Documentação e registro de controle de qualidade do ar (ambientes climatizados)","c":"Climatização","h":"","t":"Técnico de refrigeração","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"2.5":{"n":"Bocas de ar para insuflamento e retorno de ar","c":"Climatização","h":"","t":"Técnico de refrigeração","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"2.6":{"n":"Exaustores","c":"Climatização","h":"","t":"Técnico de refrigeração","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"3.1":{"n":"Coberturas e calhas pluviais","c":"Cobertura","h":"","t":"Equipe em altura (NR-35)","a":[["DIA SECO","O teste com água exige dia seco. Se chover, remarque."]],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"3.4":{"n":"Impermeabilização da cobertura","c":"Cobertura","h":"","t":"Equipe em altura (NR-35)","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"4.1":{"n":"Sistemas de dados e voz","c":"Dados","h":"","t":"Certificação de cabeamento","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"5.5":{"n":"Sistema geral","c":"Elétrica","h":"","t":"Engenheiro eletricista (ART/laudo)","a":[["CARGA INSTALADA","Confirmar a carga instalada: acima de 75 kW exige o Prontuário (PIE). Pedir ART/laudo ao engenheiro."]],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados.","O laudo ou a ART entregue pelo engenheiro."]},"5.7":{"n":"Infraestrutura elétrica (Eletrodutos, Eletrocalhas, caixas de passagem e de tomada)","c":"Elétrica","h":"","t":"Eletrotécnico (NR-10)","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"5.9":{"n":"Iluminação de emergência","c":"Elétrica","h":"","t":"Eletrotécnico (NR-10)","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"5.10":{"n":"Iluminação Interna e Externa","c":"Elétrica","h":"","t":"Eletrotécnico (NR-10)","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"5.11":{"n":"Sistema de iluminação (Manutenção funcional básica e corretiva)","c":"Elétrica","h":"","t":"Eletrotécnico (NR-10)","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"5.12":{"n":"Sistema de iluminação (Manutenção preventiva elétrica e estrutural)","c":"Elétrica","h":"","t":"Eletrotécnico (NR-10)","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"5.15":{"n":"Tomadas, plugs e ligações (conservação física, limpeza e prevenção de sobrecarga)","c":"Elétrica","h":"","t":"Eletrotécnico (NR-10)","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"6.5":{"n":"Energia fotovoltaica (geral): inspeção termográfica","c":"Energia fotovoltaica","h":"","t":"Engenheiro eletricista (ART/laudo)","a":[["ANTES DA LIMPEZA","Fazer antes da limpeza dos painéis (6.6)."]],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados.","O relatório técnico da termografia."]},"6.6":{"n":"Energia fotovoltaica (geral): limpeza dos painéis","c":"Energia fotovoltaica","h":"","t":"Equipe em altura (NR-35)","a":[["DEPOIS DA TERMOGRAFIA","Só depois da termografia (6.5). Desligar o inversor conforme o procedimento."]],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"6.8":{"n":"Relatórios de geração e desempenho do sistema fotovoltaico","c":"Energia fotovoltaica","h":"","t":"Engenheiro eletricista","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"8.1":{"n":"Esquadria de Alumínio","c":"Esquadrias","h":"4,5 h","t":"","a":[["ALTURA","Limpe só o que você alcança com segurança, do chão. Trabalho em altura é da equipe técnica."]],"f":["Trilhos antes e depois (pelo menos 3 janelas).","Visão geral das esquadrias limpas."]},"8.5":{"n":"Esquadrias metálicas","c":"Esquadrias","h":"","t":"","a":[],"f":["Portas e janelas metálicas conferidas.","Vidro quebrado ou corrosão, se houver."]},"9.2":{"n":"Estrutura metálica","c":"Estrutura","h":"","t":"Equipe em altura (NR-35)","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"10.2":{"n":"Paisagismo (Grelhas e Lajes Ajardinadas)","c":"Externo","h":"2 h","t":"","a":[],"f":["Cada grelha, antes e depois da limpeza.","Raízes nas tubulações, se houver."]},"10.3":{"n":"Paisagismo (Adubação)","c":"Externo","h":"3 h","t":"","a":[["SÓ COM MATERIAL APROVADO","Só comece se o material já estiver na unidade. Se não chegou, marque NÃO FEITO, escreva \"aguardando material\" no motivo e avise o gestor."]],"f":["Os jardins antes da adubação.","A embalagem do adubo.","Os jardins depois."]},"11.1":{"n":"Brizes Metálicos (Conservação e Limpeza)","c":"Fachada","h":"","t":"","a":[],"f":["Os brises antes e depois da limpeza.","Pontos de corrosão, se houver."]},"11.2":{"n":"Brizes Metálicos (Fixações e Articulações)","c":"Fachada","h":"","t":"Equipe em altura (NR-35)","a":[],"f":["O técnico no local, fazendo o serviço.","O antes e o depois, e os equipamentos testados."]},"13.1":{"n":"Instalação Hidrossanitária (geral)","c":"Hidrossanitário","h":"6,5 h","t":"","a":[["TROCA DE PEÇA","Se algum equipamento precisar ser trocado, não troque: fotografe e avise o gestor."]],"f":["Sifões e caixas (gordura, sifonada, esgoto), antes e depois.","Hidrômetro no começo e no fim do teste, com tudo fechado.","Aeradores e crivos limpos.","Calhas, antes e depois."]},"13.4":{"n":"Louças e metais (fixação e integridade)","c":"Hidrossanitário","h":"","t":"","a":[],"f":["Cada pia, lavatório e vaso conferido (anote o banheiro).","Vazamento, trinca ou peça solta, se houver."]},"13.5":{"n":"Louças e Metais Sanitários (bolsas de ligação)","c":"Hidrossanitário","h":"2 h","t":"","a":[],"f":["A base de cada bacia (anote em qual banheiro está).","Vazamento ou vedação ruim, se houver."]},"13.7":{"n":"Sistemas de águas pluviais (inspeção e limpeza)","c":"Hidrossanitário","h":"","t":"","a":[],"f":["Ralos, calhas e caixas antes e depois da limpeza.","Vazamento em juntas, se houver."]},"13.9":{"n":"Sistemas de esgoto (inspeção e manutenção)","c":"Hidrossanitário","h":"","t":"","a":[],"f":["Caixas de passagem, gordura e coletora abertas, antes e depois.","Entupimento ou vazamento, se houver."]},"13.11":{"n":"Sistemas hidráulico - ramal de entrada concessionária","c":"Hidrossanitário","h":"","t":"","a":[],"f":["O hidrômetro com a leitura visível, com os registros fechados.","Os reservatórios abertos, mostrando o nível."]},"13.12":{"n":"Sistemas hidrosanitários (geral)","c":"Hidrossanitário","h":"","t":"","a":[],"f":["Registros, torneiras e chuveiros conferidos.","Vazamento ou oxidação, se houver."]},"15.2":{"n":"Forro e carpete","c":"Revestimento","h":"","t":"","a":[],"f":["Visão geral do forro e do carpete.","Manchas, placas soltas ou danos, se houver."]},"15.4":{"n":"Piso Cimentado/ Acabado em Concreto","c":"Revestimento","h":"2 h","t":"","a":[],"f":["Cada ralo, grelha ou coletor, antes e depois da limpeza.","Qualquer ponto do piso com recalque, trinca ou parte solta."]},"15.5":{"n":"Piso Intertravado (Inspeção)","c":"Revestimento","h":"2,5 h","t":"","a":[["FALTA DE PEÇA","Se precisar repor peça, fotografe o local e avise o gestor."]],"f":["Visão geral da área.","Cada ponto com peça solta ou afundada, antes e depois do ajuste."]},"15.8":{"n":"Cerâmico e Pedras Naturais (Proteção de Juntas)","c":"Revestimento","h":"6 h","t":"","a":[["SÓ COM MATERIAL APROVADO","Só comece se o material já estiver na unidade. Se não chegou, marque NÃO FEITO, escreva \"aguardando material\" no motivo e avise o gestor."]],"f":["As juntas antes da aplicação.","A aplicação em andamento.","A embalagem do produto.","As juntas depois."]},"15.10":{"n":"Piso granitina (Limpeza)","c":"Revestimento","h":"","t":"","a":[],"f":["O piso antes e depois da limpeza."]},"19.1":{"n":"Portas e corredores","c":"Acessos e circulação","h":"2 h","t":"","a":[],"f":["Portas principais e corredores.","Largura da passagem com a trena.","A sinalização encontrada.","Defeitos, se houver."]},"19.3":{"n":"Rampas e desníveis","c":"Acessos e circulação","h":"1,5 h","t":"","a":[],"f":["A rampa inteira.","Os corrimãos.","A sinalização de piso e visual.","Defeitos, se houver."]},"19.4":{"n":"Calçadas","c":"Acessos e circulação","h":"1 h","t":"","a":[],"f":["Trena aberta mostrando a largura, em pelo menos 2 pontos.","Buraco, desnível ou piso solto, se houver."]},"19.5":{"n":"Estacionamento","c":"Acessos e circulação","h":"1 h","t":"","a":[],"f":["Cada vaga reservada, com a sinalização do chão e a placa aparecendo.","Trena mostrando a largura da vaga."]},"19.8":{"n":"Área de giro","c":"Acessos e circulação","h":"","t":"","a":[],"f":["A área de giro com a trena mostrando a medida."]},"19.9":{"n":"Barras de apoio","c":"Sanitários acessíveis","h":"2 h","t":"","a":[],"f":["Cada barra de apoio.","Ferrugem, dano ou folga, se houver."]},"19.10":{"n":"Acessórios","c":"Sanitários acessíveis","h":"1 h","t":"","a":[],"f":["Cada acessório, com a trena mostrando a altura."]},"19.12":{"n":"Assentos reservados","c":"Mobiliários e equipamentos","h":"1 h","t":"","a":[],"f":["Cada assento reservado, com a sinalização aparecendo."]},"19.15":{"n":"Iluminação dos ambientes","c":"Sinalização e comunicação","h":"2 h","t":"","a":[["LÂMPADAS","Lâmpada queimada: fotografe, anote o local e avise o gestor antes de trocar."]],"f":["Ambientes escuros ou com lâmpada queimada.","Uma foto geral de cada ambiente conferido."]},"19.16":{"n":"Alarmes sonoros e visuais","c":"Sinalização e comunicação","h":"2 h","t":"","a":[],"f":["Cada alarme testado.","Alarme quebrado ou que não funciona, se houver."]},"19.17":{"n":"Saídas de emergência","c":"Rotas de fuga e segurança","h":"1,5 h","t":"","a":[],"f":["Cada porta de saída, vista de dentro.","Cada placa de sinalização de saída."]},"19.18":{"n":"Equipamentos de segurança","c":"Rotas de fuga e segurança","h":"1 h","t":"","a":[["SÓ CONFERIR","Veja só a altura e o acesso. Não mexa nos equipamentos."]],"f":["Cada equipamento, com a trena mostrando a altura.","O espaço livre na frente do equipamento."]}};
+const GRUPOS={1:'Prevenção e combate a incêndio e SPDA',2:'Climatização',3:'Coberturas e impermeabilização',4:'Dados e voz',5:'Instalações elétricas',6:'Sistema fotovoltaico',8:'Esquadrias',9:'Estrutura metálica',10:'Paisagismo',11:'Brises metálicos',13:'Instalações hidrossanitárias',15:'Pisos e forros',19:'Acessibilidade e segurança'};
+const ST={feito:'Feito',nao:'Não feito',na:'N/A'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const br=iso=>iso?iso.split('-').reverse().join('/'):'';
+const key=(it,i)=>OS.id+'_'+it+'_'+(i+1);
+const slotId=it=>'slot-'+it.replace('.','_');
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let ALL=[];function montarALL(){ALL=[];ITENS.forEach(it=>it.subs.forEach((t,i)=>ALL.push({k:key(it.id,i),it:it.id,n:i+1,t})))}montarALL();
+const regs=new Map(),fotoCache=new Map(),openItems=new Set(),dirtySlots=new Set();
+let me={nome:LS.get('pmpa_nome')||'',func:LS.get('pmpa_func')||'',uid:null},canWrite=true,isAdmin=true,papel='admin',mode='local',filtro='todos',busca='',alvo=null,fotoAtual=null,periodo='mes',abaAtual='';
+const medPadrao=()=>({mo:10155.53,bdi:21.87,sad:0,mtd:0,itens:{}});let med=medPadrao();
+let equipe=[],userCap=null;const agendas=new Map(),execs=new Map();let plEnt=[],plSujo=false;
+const addDia=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const diaSemana=iso=>new Date(iso+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'});
+const nomeFunc=id=>(equipe.find(f=>f.id===id)||{}).nome||'';
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)}
+function note(html,cls){const n=$('#notes');n.innerHTML=html?`<p class="note ${cls||''}">${html}</p>`:''}
+
+/* ---------- armazenamento: banco compartilhado (Claude) ou local (IndexedDB) ---------- */
+let db=null;
+const idb={p:null,open(){return this.p||(this.p=new Promise((ok,er)=>{const r=indexedDB.open('pmpa_os',3);r.onupgradeneeded=()=>{for(const n of ['regs','fotos','agenda','cfg','exec'])if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n)};r.onsuccess=()=>ok(r.result);r.onerror=()=>er(r.error)}))},
+ async op(st,m,...a){const d=await this.open();return new Promise((ok,er)=>{const tx=d.transaction(st,m==='get'||m==='getAll'||m==='getAllKeys'?'readonly':'readwrite');const r=tx.objectStore(st)[m](...a);r.onsuccess=()=>ok(r.result);r.onerror=()=>er(r.error)})}};
+const filas={};
+function fila(id,fn){const p=(filas[id]||Promise.resolve()).catch(()=>{}).then(fn);filas[id]=p;return p}
+const Store={
+ async saveReg(id,body){return fila(id,()=>db?db.doc('registros/'+id).set(body):idb.op('regs','put',body,id))},
+ async putFoto(pid,body){return db?db.doc('fotos/'+pid).set(body):idb.op('fotos','put',body,pid)},
+ async getFoto(pid){if(db){const s=await db.doc('fotos/'+pid).get();return s.exists?s.data():null}return idb.op('fotos','get',pid)},
+ async delFoto(pid){return db?db.doc('fotos/'+pid).delete():idb.op('fotos','delete',pid)},
+ async saveAgenda(id,body){if(body){agendas.set(id,body)}else agendas.delete(id);return fila('ag'+id,()=>db?(body?db.doc('agenda/'+id).set(body):db.doc('agenda/'+id).delete()):(body?idb.op('agenda','put',body,id):idb.op('agenda','delete',id)))},
+ async saveExec(id,body){return fila('ex'+id,()=>db?db.doc('exec/'+id).set(body):idb.op('exec','put',body,id))},
+ async saveMed(body){return fila('med',()=>db&&me.uid?db.doc('data/users/'+me.uid+'/medicao_'+OS.id).set(body):idb.op('cfg','put',body,'medicao_'+OS.id))},
+ async saveOS(o){return fila('os'+o.id,()=>db?db.doc('os/'+o.id).set(o):idb.op('cfg','put',o,'os_'+o.id))},
+ async saveOSAtual(id){return fila('osAtual',()=>db?db.doc('config/osAtual').set({id}):idb.op('cfg','put',{id},'osAtual'))},
+ async saveEquipe(lista){equipe=lista;return fila('eq',()=>db?db.doc('config/equipe').set({lista}):idb.op('cfg','put',{lista},'equipe'))}
+};
+
+let unsubs=[],idbCache=null;
+async function iniciar(){
+ let user=null;
+ if(window.claude&&claude.use){
+  try{[db,user]=await Promise.all([claude.use('db'),claude.use('user')])}catch(e){db=null}
+ }
+ if(db){
+  mode='db';userCap=user;
+  try{me.uid=user?await user.id():null;const w=user?await user.can('data.write'):null;if(w===false)canWrite=false;isAdmin=user?!!(await user.isOwner()):false}catch(e){isAdmin=false}
+  papel=isAdmin?'admin':(canWrite?'func':'acomp');
+  if(me.uid){try{const pf=await db.doc('data/users/'+me.uid+'/perfil').get();if(pf.exists){const d=pf.data();if(d.nome&&!me.nome)me.nome=d.nome;if(d.func&&!me.func)me.func=d.func}}catch(e){}}
+  db.doc('config/equipe').onSnapshot(sn=>{equipe=(sn.exists&&sn.data().lista)||[];aposEquipe()},()=>{});
+  if(window.APP_STANDALONE&&papel==='admin')db.collection('papeis').onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')acessos=acessos.filter(a=>a.id!==c.doc.id);else{acessos=acessos.filter(a=>a.id!==c.doc.id);acessos.push({id:c.doc.id,...c.doc.data()})}});acessos.sort((a,b)=>a.id.localeCompare(b.id));renderAcessos()},()=>{});
+  if(user&&user.vinculo){try{const v=await user.vinculo();if(v&&v.func){me.func=v.func;if(v.nome)me.nome=v.nome}}catch(e){}}
+  db.collection('os').onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')osLista.delete(c.doc.id);else osLista.set(c.doc.id,c.doc.data())});if(!osLista.has(OS_INICIAL.id))osLista.set(OS_INICIAL.id,OS_INICIAL);aposListaOS()},()=>{});
+  db.doc('config/osAtual').onSnapshot(sn=>{const id=sn.exists&&sn.data().id;if(id&&id!==osAtualId){osAtualId=id;aposListaOS()}},()=>{});
+  if(papel==='acomp')note('Acesso de acompanhamento: você vê a agenda, os registros e gera o relatório.');
+ }else{
+  mode='local';
+  note('Modo local: os registros ficam salvos só neste aparelho.');
+  try{
+   const eq=await idb.op('cfg','get','equipe');equipe=(eq&&eq.lista)||[];
+   const ck=await idb.op('cfg','getAllKeys'),cv=await idb.op('cfg','getAll');ck.forEach((k,i)=>{if(String(k).startsWith('os_'))osLista.set(cv[i].id,cv[i])});
+   const at=await idb.op('cfg','get','osAtual');if(at&&osLista.has(at.id))osAtualId=at.id;
+  }catch(e){note('Este navegador não permite salvar dados. Use outro navegador.','warn')}
+ }
+ montarAbas();await trocarOS(osVerId||osAtualId,true);aposEquipe();
+ if(!me.nome&&canWrite)abrirNome();
+}
+function aposListaOS(){
+ const alvo=(papel!=='func'&&osVerId&&osLista.has(osVerId))?osVerId:osAtualId;
+ if(osLista.has(alvo)&&(alvo!==OS.id||osLista.get(alvo)!==osDadosAtuais))trocarOS(alvo);else barraOS();
+}
+let osDadosAtuais=OS_INICIAL;
+async function trocarOS(id,primeira){
+ const o=osLista.get(id)||OS_INICIAL;osDadosAtuais=o;
+ const mudou=o.id!==OS.id||primeira;
+ OS={...OS_FIXO,...o};ITENS=o.itens;montarALL();
+ if(mudou){
+  unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];
+  regs.clear();agendas.clear();execs.clear();openItems.clear();med=medPadrao();plSujo=false;
+  if(db){
+   const t=setTimeout(()=>note('Ainda não consegui carregar os registros. Verifique a internet; os dados aparecem assim que a conexão voltar.','warn'),10000);
+   unsubs.push(db.collection('registros').where('os','==',OS.id).onSnapshot(snap=>{
+    if(!snap.metadata.fromCache){clearTimeout(t);if(papel!=='acomp')note('')}
+    const its=new Set();snap.docChanges().forEach(c=>{const d=c.doc.data();if(c.type==='removed')regs.delete(c.doc.id);else regs.set(c.doc.id,d);if(d&&d.item)its.add(d.item)});pintar(its);
+   },e=>{clearTimeout(t);note('Não foi possível acessar os registros compartilhados agora ('+esc(e.code)+'). Recarregue a página mais tarde.','warn')}));
+   unsubs.push(db.collection('agenda').where('os','==',OS.id).onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')agendas.delete(c.doc.id);else agendas.set(c.doc.id,c.doc.data())});aposAgenda()},()=>{}));
+   unsubs.push(db.collection('exec').where('os','==',OS.id).onSnapshot(sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')execs.delete(c.doc.id);else execs.set(c.doc.id,c.doc.data())});aposAgenda()},()=>{}));
+   if(papel==='admin'&&me.uid)unsubs.push(db.doc('data/users/'+me.uid+'/medicao_'+OS.id).onSnapshot(sn=>{if(sn.exists){med=Object.assign(medPadrao(),sn.data());if(abaAtual==='med')renderMed()}},()=>{}));
+  }else{
+   try{const ks=await idb.op('regs','getAllKeys'),vs=await idb.op('regs','getAll');ks.forEach((k,i)=>{if(vs[i].os===OS.id)regs.set(k,vs[i])});
+    const ak=await idb.op('agenda','getAllKeys'),av=await idb.op('agenda','getAll');ak.forEach((k,i)=>{if(!av[i].os||av[i].os===OS.id)agendas.set(k,av[i])});
+    const xk=await idb.op('exec','getAllKeys'),xv=await idb.op('exec','getAll');xk.forEach((k,i)=>{if(xv[i].os===OS.id)execs.set(k,xv[i])});
+    const md=await idb.op('cfg','get','medicao_'+OS.id);if(md)med=Object.assign(medPadrao(),md)}catch(e){}
+  }
+ }
+ barraOS();renderLista();stats();aposAgenda();if(abaAtual==='rep')resumoRel();if(abaAtual==='med')renderMed();
+}
+function barraOS(){
+ $('#osline').textContent=`OS ${OS.id} · ${OS.ref||''} · SEST SENAT B 067 Colatina/ES`;
+ const box=$('#osBar');if(!box)return;
+ if(papel==='func'){box.innerHTML='';return}
+ const lista=[...osLista.values()].sort((a,b)=>String(b.num||b.id).localeCompare(String(a.num||a.id)));
+ box.innerHTML=`<label class="osSel"><span>OS</span><select id="osSel" aria-label="Escolher a OS">${lista.map(o=>`<option value="${esc(o.id)}" ${o.id===OS.id?'selected':''}>${esc(o.ref||'')} · nº ${esc(o.id)}${o.id===osAtualId?' (do mês)':''}</option>`).join('')}</select></label>${papel==='admin'?'<button class="btn pri" id="osNova" type="button">Incluir nova OS</button>':''}`
+ +(OS.id!==osAtualId?`<p class="note warn">Você está vendo uma OS anterior. A equipe trabalha na OS nº ${esc(osAtualId)}.${papel==='admin'?' <button class="link" id="osTornar" type="button">Tornar esta a OS do mês</button>':''}</p>`:'');
+}
+document.addEventListener('change',e=>{if(e.target.id==='osSel'){osVerId=e.target.value;trocarOS(osVerId)}});
+document.addEventListener('click',async e=>{
+ if(e.target.id==='osNova')abrirImport();
+ if(e.target.id==='osTornar'){osAtualId=OS.id;try{await Store.saveOSAtual(OS.id)}catch(er){erroSalvar(er)}barraOS();toast('OS do mês atualizada.')}
+});
+
+/* ---------- importar nova OS (PDF) ---------- */
+// parser shared with the app: pages = [{h, items:[{s,x,y,w}]}] (y = top, from page top)
+function parseOS(pages){
+ const L=[];let pg=0;
+ for(const p of pages){
+  const its=p.items.filter(i=>i.s&&i.s.trim()).sort((a,b)=>a.y-b.y||a.x-b.x);
+  const lines=[];
+  for(const it of its){let l=lines.find(l=>Math.abs(l.y-it.y)<2.5);if(!l){l={y:it.y,its:[]};lines.push(l)}l.its.push(it)}
+  lines.sort((a,b)=>a.y-b.y);
+  for(const l of lines){l.its.sort((a,b)=>a.x-b.x);l.pg=pg;l.h=p.h;L.push(l)}
+  pg++;
+ }
+ const txt=l=>l.its.map(i=>i.s).join(' ').replace(/\s+/g,' ').trim();
+ const all=L.map(txt).join('\n');
+ const head={};
+ let m=all.match(/ORDEM DE SERVI[ÇC]O N[º°o]\s*(\d{5,})/i);if(m)head.id=m[1];
+ m=all.match(/Ordem de Servi[çc]o\s+(\d{4}\/\d{2})\s*\((\d+)\)/i);if(m){head.num=m[1];head.id=head.id||m[2]}
+ m=all.match(/REG\.?:\s*([A-Za-zçÇ]{3}\/\d{2})/);if(m)head.ref=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase();
+ m=all.match(/SEI\s+(\d{6,}-\d\/\d{4})/);if(m)head.sei=m[1];
+ // mês do serviço: lone digit right column near "Mês do Serviço"
+ const iMes=L.findIndex(l=>/M[êe]s do Servi[çc]o/i.test(txt(l)));
+ if(iMes>=0)for(let k=iMes;k<Math.min(iMes+4,L.length);k++){const d=L[k].its.find(i=>i.x>480&&/^\d{1,2}$/.test(i.s.trim()));if(d){head.mes=d.s.trim();break}}
+ // table region
+ let start=L.findIndex(l=>/Detalhamento/i.test(txt(l)));
+ let i0=start>=0?start+1:0;
+ while(i0<L.length&&/^(N[ÃA]O|Conferido|Criticidade)/i.test(txt(L[i0])))i0++;
+ let end=L.findIndex((l,k)=>k>i0&&(/Servi[çc]os Adicionais|^-----/.test(txt(l))));if(end<0)end=L.length;
+ const body=L.slice(i0,end).filter(l=>!/SEI \d|pg\.\s*\d+$|^Ordem de Servi[çc]o \d{4}/.test(txt(l)));
+ // split each line into column parts
+ const rows=body.map(l=>{const c={id:'',loc:[],det:[],crit:''};
+  for(const it of l.its){const s=it.s.trim();if(!s)continue;
+   if(it.x<125){if(/^\d+\.\d+$/.test(s))c.id=s;else c.loc.push(s)}
+   else if(it.x<250)c.loc.push(s);
+   else if(it.x<435){const pv=c._p;if(pv&&it.x-(pv.x+pv.w)<0.8&&c.det.length)c.det[c.det.length-1]+=s;else c.det.push(s);c._p=it}
+   else if(/^[1-3]$/.test(s))c.crit=s;}
+  return{y:l.y,pg:l.pg,...c,loc:c.loc.join(' '),det:c.det.join(' ').replace(/\s+/g,' ')}});
+ // rows are vertically centred on the item number: last det line ≈ 2·(id y) − first det line
+ const dl=rows.filter(r=>r.det);const gaps=[];for(let k=1;k<dl.length;k++)if(dl[k].pg===dl[k-1].pg)gaps.push(dl[k].y-dl[k-1].y);
+ gaps.sort((a,b)=>a-b);const med=gaps[Math.floor(gaps.length/2)]||14;
+ const ids=rows.filter(r=>r.id),avisos=[],items=[];let p=0;
+ for(const r of ids){
+  while(p<dl.length&&(dl[p].pg<r.pg)){if(items.length)items[items.length-1].det.push(dl[p].det);p++}
+  if(p>=dl.length||dl[p].pg!==r.pg){avisos.push('Item '+r.id+': não encontrei o texto do serviço.');items.push({id:r.id,local:'',crit:'',det:[]});continue}
+  const f=dl[p].y,lim=2*r.y-f+med*0.5,det=[];
+  while(p<dl.length&&dl[p].pg===r.pg&&dl[p].y<=lim){det.push(dl[p].det);p++}
+  const inRow=x=>x.pg===r.pg&&x.y>=f-med*0.6&&x.y<=lim+med*0.2;
+  const loc=rows.filter(x=>x.loc&&inRow(x)).map(x=>x.loc).join(' ');
+  const crit=(rows.find(x=>x.crit&&inRow(x))||{}).crit||'';
+  if(!crit)avisos.push('Item '+r.id+': criticidade não encontrada.');
+  items.push({id:r.id,local:loc.replace(/\s+/g,' ').trim(),crit,det});
+ }
+ while(p<dl.length){if(items.length)items[items.length-1].det.push(dl[p].det);p++}
+ const out=items.map(it=>{const subs=[];for(const l of it.det){if(/^o\s/.test(l)||!subs.length)subs.push(l.replace(/^o\s+/,''));else subs[subs.length-1]+=' '+l}
+  return{id:it.id,local:it.local,crit:it.crit,subs:[...new Set(subs.map(s=>s.replace(/\s+/g,' ').replace(/[\s;.]+$/,'').trim()).filter(Boolean))]}});
+ return{head,itens:out,avisos};
+}
+
+
+let pdfjsP=null;
+function carregarPdfjs(){return pdfjsP||(pdfjsP=(async()=>{
+ const fontes=['https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/'];let erro;
+ for(const base of fontes){try{const lib=await import(base+'pdf.min.mjs');if(!globalThis.pdfjsWorker)globalThis.pdfjsWorker=await import(base+'pdf.worker.min.mjs');lib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs';return lib}catch(e){erro=e}}
+ throw erro;
+})().catch(e=>{pdfjsP=null;throw e}))}
+async function lerPDF(file){
+ const lib=await carregarPdfjs();const data=new Uint8Array(await file.arrayBuffer());
+ const doc=await lib.getDocument({data,isEvalSupported:false,disableFontFace:true,useSystemFonts:false}).promise;const pages=[];
+ for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:1});const tc=await pg.getTextContent();
+  pages.push({h:vp.height,items:tc.items.filter(it=>'str' in it).map(it=>({s:it.str,x:it.transform[4],y:vp.height-it.transform[5],w:it.width}))})}
+ return parseOS(pages);
+}
+let novaOS=null;
+function abrirImport(){novaOS=null;$('#impArq').value='';$('#impBody').innerHTML='<p>Escolha o PDF da Ordem de Serviço que a unidade enviou (o mesmo arquivo do SEI). O app lê os serviços e as atividades sozinho.</p>';$('#impSalvar').hidden=true;$('#mImp').classList.add('on')}
+$('#impFechar').onclick=()=>$('#mImp').classList.remove('on');
+$('#impEscolher').onclick=()=>{$('#impArq').value='';$('#impArq').click()};
+$('#impArq').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;$('#impSalvar').hidden=true;$('#impBody').innerHTML='<p>Lendo a OS…</p>';
+ try{
+  const r=await lerPDF(f);
+  if(!r.itens.length){$('#impBody').innerHTML='<p class="note warn">Não encontrei a tabela de serviços neste PDF. Confira se é a Ordem de Serviço (Anexo V – Registro de Manutenção) e tente de novo.</p>';return}
+  novaOS={id:r.head.id||'',num:r.head.num||'',ref:r.head.ref||'',mes:r.head.mes||'',sei:r.head.sei||OS_INICIAL.sei,itens:r.itens};
+  const nSub=r.itens.reduce((a,i)=>a+i.subs.length,0),sem=r.itens.filter(i=>!i.subs.length||!i.crit).map(i=>i.id);
+  $('#impBody').innerHTML=`<p class="note">Encontrei <b>${r.itens.length} serviços</b> e <b>${nSub} atividades</b>.</p>
+  ${r.avisos.length||sem.length?`<p class="note warn">Confira: ${esc([...r.avisos,...(sem.length?['sem texto ou criticidade: '+sem.join(', ')]:[])].join(' '))}</p>`:''}
+  <div class="eg"><label>Nº da OS<input id="impId" value="${esc(novaOS.id)}"></label><label>Mês de referência<input id="impRef" value="${esc(novaOS.ref)}" placeholder="Dez/26"></label><label>Registro (OS)<input id="impNum" value="${esc(novaOS.num)}" placeholder="2026/04"></label><label>Mês do serviço<input id="impMes" value="${esc(novaOS.mes)}" inputmode="numeric"></label></div>
+  ${osLista.has(novaOS.id)?'<p class="note warn">Esta OS já está no app. Salvar de novo atualiza a lista de serviços; os registros já feitos continuam.</p>':''}
+  <details class="howto"><summary>Ver os serviços encontrados</summary><ol class="implist">${r.itens.map(i=>`<li><b>${esc(i.id)}</b> ${esc(i.local)} · crit. ${esc(i.crit||'?')} · ${i.subs.length} atividade(s)</li>`).join('')}</ol></details>`;
+  $('#impSalvar').hidden=false;
+ }catch(er){$('#impBody').innerHTML='<p class="note warn">Não consegui ler o PDF. Verifique a internet e tente de novo.</p>'}
+});
+$('#impSalvar').onclick=async()=>{
+ if(!novaOS)return;const id=($('#impId').value||'').replace(/\D/g,'');if(!id){toast('Informe o número da OS.');return}
+ const o={...novaOS,id,ref:$('#impRef').value.trim(),num:$('#impNum').value.trim(),mes:$('#impMes').value.trim(),em:new Date().toISOString()};
+ $('#impSalvar').disabled=true;
+ try{await Store.saveOS(o);osLista.set(id,o);await Store.saveOSAtual(id);osAtualId=id;osVerId=null;$('#mImp').classList.remove('on');await trocarOS(id);toast('OS nº '+id+' incluída e definida como OS do mês.')}
+ catch(er){erroSalvar(er)}
+ $('#impSalvar').disabled=false;
+};
+
+/* ---------- estatísticas ---------- */
+function contar(lista){const c={feito:0,nao:0,na:0,pend:0,semfoto:0};lista.forEach(s=>{const r=regs.get(s.k);const st=r&&r.status;if(st)c[st]++;else c.pend++;if(st==='feito'&&!(r.fotos&&r.fotos.length))c.semfoto++});return c}
+function stats(){
+ const c=contar(ALL),T=ALL.length,w=n=>(n/T*100).toFixed(2)+'%';
+ $('#bar').innerHTML=`<i style="width:${w(c.feito)};background:var(--ok)"></i><i style="width:${w(c.nao)};background:var(--no)"></i><i style="width:${w(c.na)};background:var(--na)"></i>`;
+ $('#legend').innerHTML=`<span><i class="dot" style="background:var(--ok)"></i><b>${c.feito}</b> feitos</span><span><i class="dot" style="background:var(--no)"></i><b>${c.nao}</b> não feitos</span><span><i class="dot" style="background:var(--na)"></i><b>${c.na}</b> N/A</span><span><i class="dot" style="background:var(--pend)"></i><b>${c.pend}</b> pendentes de ${T}</span>`+(c.semfoto?`<span><b>${c.semfoto}</b> feitos sem foto</span>`:'');
+ $('#whoName').textContent=me.nome||'—';
+ if(!$('#vRep').hidden)resumoRel();
+}
+
+/* ---------- lista ---------- */
+const CHIPS=[['todos','Todos'],['pend','Pendentes'],['feito','Feitos'],['nao','Não feitos'],['semfoto','Sem foto']];
+$('#chips').innerHTML=CHIPS.map(([v,l])=>`<button class="chip" type="button" data-f="${v}" aria-pressed="${v==='todos'}">${l}</button>`).join('');
+function passa(s){const r=regs.get(s.k),st=r&&r.status;
+ if(filtro==='pend'&&st)return false;if(filtro==='feito'&&st!=='feito')return false;if(filtro==='nao'&&st!=='nao')return false;
+ if(filtro==='semfoto'&&!(st==='feito'&&!(r.fotos&&r.fotos.length)))return false;return true}
+function bate(it,t){if(!busca)return true;const b=busca;return it.id.startsWith(b)||it.local.toLowerCase().includes(b)||t.toLowerCase().includes(b)}
+const ICam='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const IGal='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 3-3 4 4"/></svg>';
+function subHTML(it,s){
+ const r=regs.get(s.k)||{},st=r.status||'',fotos=r.fotos||[],dis=canWrite?'':' disabled';
+ const th=fotos.map(p=>`<button class="th" type="button" data-foto="${esc(p)}" data-k="${s.k}" style="${fotoCache.has(p)?`background-image:url('${fotoCache.get(p)}')`:''}" aria-label="Ver foto"></button>`).join('');
+ return `<li class="sub ${st?'st-'+st:''}" data-k="${s.k}">
+  <p class="stxt"><b>${it.id}.${s.n}</b>${esc(s.t)}</p>
+  <div class="acts">${['feito','nao','na'].map(v=>`<button class="sb" type="button" data-s="${v}" aria-pressed="${st===v}"${dis}>${ST[v]}</button>`).join('')}</div>
+  <div class="ph">${th}${canWrite?`<button class="pb ${st==='feito'&&!fotos.length?'main':''}" type="button" data-cam="${s.k}">${ICam}Tirar foto</button><button class="pb" type="button" data-gal="${s.k}">${IGal}Galeria</button>`:''}</div>
+  ${st==='feito'&&!fotos.length?'<p class="warnl">Falta a foto que comprova este serviço.</p>':''}
+  ${st?`<div class="meta"><label>Executado em <input type="date" class="dt" value="${esc(r.data||'')}"${dis}></label><span>por ${esc(r.por||'—')}</span></div>
+  <textarea class="obs" placeholder="Observação (opcional): o que foi feito, peça trocada, medição…"${dis}>${esc(r.obs||'')}</textarea>`:''}
+ </li>`}
+function cardHTML(it){
+ const subs=ALL.filter(s=>s.it===it.id),vis=subs.filter(s=>passa(s)&&bate(it,s.t));
+ if(!vis.length)return '';
+ const c=contar(subs),done=c.feito+c.nao+c.na;
+ const open=openItems.has(it.id)||(busca&&vis.length<subs.length);
+ return `<details class="item" data-item="${it.id}"${open?' open':''}><summary><span class="iid">${it.id}</span><span class="iname">${esc(it.local)}<span class="mini"><i style="width:${done/subs.length*100}%"></i></span></span><span class="icount">${done}/${subs.length}</span></summary>
+ ${open?`<ol class="subs">${vis.map(s=>subHTML(it,s)).join('')}</ol>`:''}</details>`}
+function renderLista(){
+ const grupos={};ITENS.forEach(it=>{const g=it.id.split('.')[0];(grupos[g]=grupos[g]||[]).push(it)});
+ let html='';
+ for(const g of Object.keys(grupos).sort((a,b)=>a-b)){
+  const cards=grupos[g].map(it=>`<div class="slot" id="${slotId(it.id)}">${cardHTML(it)}</div>`).join('');
+  const temAlgo=grupos[g].some(it=>ALL.some(s=>s.it===it.id&&passa(s)&&bate(it,s.t)));
+  html+=`<section class="grp"${temAlgo?'':' hidden'} data-g="${g}"><h2>${g} · ${GRUPOS[g]||'Outros'} <span>${grupos[g].length} itens</span></h2>${cards}</section>`;
+ }
+ $('#list').innerHTML=html;
+ if(!$('#list .item'))$('#list').insertAdjacentHTML('beforeend','<p class="empty">Nenhum serviço neste filtro.</p>');
+ openItems.forEach(carregarFotosItem);
+}
+function pintarItem(itId){
+ const slot=document.getElementById(slotId(itId));if(!slot)return;
+ if(slot.contains(document.activeElement)&&document.activeElement.matches('textarea,input')){dirtySlots.add(itId);return}
+ slot.innerHTML=cardHTML(ITENS.find(i=>i.id===itId));
+}
+function pintar(its){its.forEach(pintarItem);stats();its.forEach(carregarFotosItem);aposAgenda()}
+document.addEventListener('focusout',()=>setTimeout(()=>{dirtySlots.forEach(id=>{dirtySlots.delete(id);if(id==='ag')renderAg();else pintarItem(id)})},0));
+
+async function carregarFotosItem(itId){
+ if(!openItems.has(itId))return;
+ const ids=[];ALL.filter(s=>s.it===itId).forEach(s=>{const r=regs.get(s.k);(r&&r.fotos||[]).forEach(p=>{if(!fotoCache.has(p))ids.push(p)})});
+ for(const p of ids){try{const f=await Store.getFoto(p);if(f&&f.img){fotoCache.set(p,f.img);document.querySelectorAll(`.th[data-foto="${CSS.escape(p)}"]`).forEach(b=>b.style.backgroundImage=`url('${f.img}')`)}}catch(e){}}
+}
+
+/* ---------- gravação ---------- */
+function base(s){const r=regs.get(s.k);return r?JSON.parse(JSON.stringify(r)):{os:OS.id,item:s.it,sub:s.n,status:'',data:'',obs:'',por:'',uid:null,func:'',fotos:[]}}
+function erroSalvar(e){toast(e&&e.code==='quota_exceeded'?'Espaço do app cheio: apague fotos antigas.':'Não salvou. Verifique a internet e tente de novo.')}
+async function salvar(s,body){
+ body.em=new Date().toISOString();regs.set(s.k,body);pintar(new Set([s.it]));
+ try{await Store.saveReg(s.k,body)}catch(e){erroSalvar(e)}
+}
+const porS=k=>ALL.find(s=>s.k===k);
+async function marcar(k,v){
+ if(!me.nome){abrirNome();return}
+ const s=porS(k),b=base(s),novo=b.status===v?'':v;
+ b.status=novo;b.por=me.nome;b.uid=me.uid;b.func=me.func||'';b.viaExec=false;if(novo&&!b.data)b.data=hoje();if(!novo)b.data='';
+ await salvar(s,b);
+}
+async function comprimir(file,legenda){
+ const url=URL.createObjectURL(file);
+ const img=await new Promise((ok,er)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=er;i.src=url});
+ let max=1280,q=.72,out='';
+ for(let tent=0;tent<6;tent++){
+  const sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.round(img.naturalWidth*sc),h=Math.round(img.naturalHeight*sc);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);
+  const d=new Date(),txt=`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())} · ${legenda} · ${me.nome}`;
+  const fs=Math.max(14,Math.round(w/45));x.font=`600 ${fs}px sans-serif`;x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,h-fs*1.8,w,fs*1.8);x.fillStyle='#fff';x.fillText(txt,fs*.6,h-fs*.6);
+  out=c.toDataURL('image/jpeg',q);if(out.length<200000)break;q-=.1;if(q<.45){max=Math.round(max*.8);q=.6}
+ }
+ URL.revokeObjectURL(url);return out;
+}
+async function addFotos(files){
+ const a=alvo;alvo=null;if(!a||!files.length)return;toast('Salvando foto…');
+ for(const f of files){
+  try{
+   if(a.tipo==='sub'){
+    const s=porS(a.k),img=await comprimir(f,`Item ${s.it}.${s.n}`),pid=s.k+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    await Store.putFoto(pid,{os:OS.id,reg:s.k,img,por:me.nome,em:new Date().toISOString()});fotoCache.set(pid,img);
+    const b=base(s);b.fotos=[...(b.fotos||[]),pid];if(!b.status){b.status='feito';b.data=hoje()}b.por=b.por||me.nome;b.uid=b.uid||me.uid;if(!b.func)b.func=me.func||'';await salvar(s,b);
+   }else{
+    const rot={antes:'antes',depois:'depois',foto:'foto'}[a.rot]||'foto';
+    const img=await comprimir(f,`Item ${a.it} · ${rot} · ${br(a.dia).slice(0,5)}`),pid=a.eid+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    await Store.putFoto(pid,{os:OS.id,exec:a.eid,img,por:me.nome,em:new Date().toISOString()});fotoCache.set(pid,img);
+    await setExec(a,x=>{x.fotos=[...(x.fotos||[]),{p:pid,r:rot}]});
+   }
+   toast('Foto salva.');
+  }catch(e){erroSalvar(e)}
+ }
+}
+$('#fCam').addEventListener('change',e=>addFotos([...e.target.files]));
+$('#fGal').addEventListener('change',e=>addFotos([...e.target.files]));
+
+/* ---------- execução do serviço no dia ---------- */
+const exId=(it,dia)=>OS.id+'_'+it+'_'+dia;
+function baseEx(a){const x=execs.get(a.eid);return x?JSON.parse(JSON.stringify(x)):{os:OS.id,item:a.it,dia:a.dia,func:a.fu||'',status:'',motivo:'',tecnico:'',fotos:[],por:''}}
+async function setExec(a,fn,quieto){
+ if(!me.nome){abrirNome();return}
+ const x=baseEx(a);fn(x);x.por=me.nome;x.em=new Date().toISOString();if(!x.func)x.func=a.fu||me.func||'';
+ execs.set(a.eid,x);if(!quieto)aposAgenda();
+ try{await Store.saveExec(a.eid,x)}catch(e){erroSalvar(e)}
+}
+function ctxArt(el){const art=el.closest('article.svc');return art?{eid:art.dataset.ex,it:art.dataset.it,dia:art.dataset.dia,fu:art.dataset.fu}:null}
+async function linha(k,ok,a){
+ if(!me.nome){abrirNome();return}
+ const s=porS(k),b=base(s);
+ if(ok){b.status='feito';b.data=a.dia;b.viaExec=false}else{b.status='';b.data=''}
+ b.por=me.nome;b.uid=me.uid;b.func=a.fu||me.func||'';await salvar(s,b);
+}
+async function statusEx(a,v){
+ const atual=(execs.get(a.eid)||{}).status||'',novo=atual===v?'':v;
+ await setExec(a,x=>{x.status=novo});
+ const subs=ALL.filter(s=>s.it===a.it);
+ if(novo==='nao'){for(const s of subs){const r=regs.get(s.k);if(!r||!r.status){const b=base(s);b.status='nao';b.data=a.dia;b.por=me.nome;b.func=a.fu||'';b.viaExec=true;await salvar(s,b)}}
+  setTimeout(()=>{const t=document.querySelector(`article.svc[data-ex="${CSS.escape(a.eid)}"] textarea[data-em]`);if(t)t.focus()},50)}
+ if(atual==='nao'&&novo!=='nao'){for(const s of subs){const r=regs.get(s.k);if(r&&r.viaExec&&r.status==='nao'){const b=base(s);b.status='';b.data='';b.viaExec=false;await salvar(s,b)}}}
+ if(novo==='ok'){const falt=subs.filter(s=>(regs.get(s.k)||{}).status!=='feito').length;if(falt)toast(`Atenção: ${falt} atividade(s) da lista ainda sem marcar.`)}
+}
+
+/* ---------- eventos ---------- */
+document.querySelector('main').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const li=b.closest('li.sub'),a=ctxArt(b);
+ if(b.dataset.s&&li)marcar(li.dataset.k,b.dataset.s);
+ else if(b.dataset.cam){if(!me.nome)return abrirNome();alvo={tipo:'sub',k:b.dataset.cam};$('#fCam').value='';$('#fCam').click()}
+ else if(b.dataset.gal){if(!me.nome)return abrirNome();alvo={tipo:'sub',k:b.dataset.gal};$('#fGal').value='';$('#fGal').click()}
+ else if(b.dataset.fx&&a){if(!me.nome)return abrirNome();alvo={tipo:'ex',...a,rot:b.dataset.fx};const inp=b.dataset.fx==='foto'?'#fGal':'#fCam';$(inp).value='';$(inp).click()}
+ else if(b.dataset.es&&a)statusEx(a,b.dataset.es);
+ else if(b.dataset.et&&a){const v=(execs.get(a.eid)||{}).tecnico===b.dataset.et?'':b.dataset.et;setExec(a,x=>{x.tecnico=v});if(v==='sim')toast('Técnico solicitado. A administradora vê o aviso.')}
+ else if(b.id==='agEscolher')abrirNome();
+ else if(b.dataset.irdia){$('#agDia').value=b.dataset.irdia;renderAg()}
+ else if(b.id==='agPend'){filtro='pend';document.querySelectorAll('#chips .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.f==='pend'));aba('list');renderLista()}
+ else if(b.dataset.foto){fotoAtual={pid:b.dataset.foto,k:b.dataset.k||'',ex:b.dataset.fex||''};$('#bigImg').src=fotoCache.get(b.dataset.foto)||'';$('#phDel').hidden=!canWrite;$('#mPhoto').classList.add('on')}
+});
+$('#list').addEventListener('toggle',e=>{const d=e.target;if(!d.matches('details.item'))return;const id=d.dataset.item;
+ if(d.open){if(!openItems.has(id)){openItems.add(id);pintarItem(id);carregarFotosItem(id)}}else openItems.delete(id)},true);
+document.querySelector('main').addEventListener('change',e=>{
+ const t=e.target,a=ctxArt(t);
+ if(t.dataset.ck&&a){linha(t.dataset.ck,t.checked,a);return}
+ if(t.dataset.em!==undefined&&a){const v=t.value.slice(0,1000);if(((execs.get(a.eid)||{}).motivo||'')!==v)setExec(a,x=>{x.motivo=v},true);return}
+ const li=t.closest('li.sub');if(!li)return;const s=porS(li.dataset.k),b=base(s);
+ if(t.matches('.obs')){if(b.obs===t.value)return;b.obs=t.value.slice(0,2000)}
+ else if(t.matches('.dt'))b.data=t.value;else return;salvar(s,b)});
+$('#phClose').onclick=()=>$('#mPhoto').classList.remove('on');
+$('#phDel').onclick=async()=>{if(!fotoAtual)return;const{pid,k,ex}=fotoAtual;$('#mPhoto').classList.remove('on');
+ if(ex){const x=execs.get(ex);if(x)await setExec({eid:ex,it:x.item,dia:x.dia,fu:x.func},y=>{y.fotos=(y.fotos||[]).filter(f=>f.p!==pid)})}
+ else{const s=porS(k),b=base(s);b.fotos=(b.fotos||[]).filter(p=>p!==pid);await salvar(s,b)}
+ try{await Store.delFoto(pid)}catch(e){}fotoCache.delete(pid);toast('Foto apagada.')};
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;filtro=b.dataset.f;document.querySelectorAll('#chips .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderLista()});
+let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{busca=e.target.value.trim().toLowerCase();renderLista()},200)});
+
+/* ---------- nome ---------- */
+function abrirNome(){
+ if(papel==='acomp')return;
+ const lista=papel==='func'&&equipe.length;
+ $('#nameList').innerHTML=lista?equipe.map(f=>`<button type="button" data-fid="${esc(f.id)}">${esc(f.nome)}</button>`).join(''):'';
+ $('#nameField').hidden=!!lista;$('#nameOk').hidden=!!lista;
+ $('#nameIn').value=me.nome;$('#mName').classList.add('on');if(!lista)setTimeout(()=>$('#nameIn').focus(),50)}
+function definir(nome,func){me.nome=nome.slice(0,60);me.func=func||'';LS.set('pmpa_nome',me.nome);LS.set('pmpa_func',me.func);$('#mName').classList.remove('on');stats();
+ if(db&&me.uid)db.doc('data/users/'+me.uid+'/perfil').set({nome:me.nome,func:me.func}).catch(()=>{});
+ aposAgenda()}
+function salvarNome(){const v=$('#nameIn').value.trim();if(!v)return;const f=equipe.find(x=>x.nome.toLowerCase()===v.toLowerCase());definir(f?f.nome:v,f?f.id:'')}
+$('#nameList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=equipe.find(x=>x.id===b.dataset.fid);if(f)definir(f.nome,f.id)});
+$('#whoBtn').onclick=abrirNome;$('#nameOk').onclick=salvarNome;$('#nameIn').addEventListener('keydown',e=>{if(e.key==='Enter')salvarNome()});
+
+/* ---------- abas ---------- */
+const VIEWS={ag:'#vAg',plan:'#vPlan',list:'#vList',med:'#vMed',rep:'#vRep'};
+function montarAbas(){
+ const t=papel==='admin'?[['plan','Agenda'],['list','Serviços'],['med','Medição'],['rep','Relatório']]:papel==='acomp'?[['ag','Agenda'],['list','Serviços'],['rep','Relatório']]:[['ag','Minha agenda'],['list','Todos os serviços']];
+ $('#tabs').innerHTML=t.map(([v,l])=>`<button class="tab" role="tab" type="button" data-v="${v}">${l}</button>`).join('');
+ $('.who').hidden=papel==='acomp';
+ aba(t.some(x=>x[0]===abaAtual)?abaAtual:t[0][0]);
+}
+function aba(v){abaAtual=v;document.querySelectorAll('#tabs .tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+ for(const[k,sel]of Object.entries(VIEWS))$(sel).hidden=k!==v;
+ if(v==='rep')resumoRel();if(v==='ag')renderAg();if(v==='med')renderMed();if(v==='plan')renderPlan()}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)aba(b.dataset.v)});
+
+/* ---------- cartões do dia (formato do plano diário) ---------- */
+const DSEM=['DOMINGO','SEGUNDA','TERÇA','QUARTA','QUINTA','SEXTA','SÁBADO'],DCUR=['dom','seg','ter','qua','qui','sex','sáb'];
+const dt=iso=>new Date(iso+'T12:00:00');
+const horas=h=>{const m=String(h||'').replace(',','.').match(/[\d.]+/);return m?parseFloat(m[0]):0};
+const fmtH=n=>String(Math.round(n*10)/10).replace('.',',')+' h';
+function entradas(ag){if(!ag)return[];if(ag.itens)return ag.itens;const ids=[...new Set((ag.subs||[]).map(k=>(porS(k)||{}).it).filter(Boolean))];return ids.map(id=>novaEnt(id))}
+function novaEnt(id){const c=CAT[id]||{};return{id,h:c.h||'',t:c.t||'',at:'',ax:''}}
+function cabecalhoDia(dia,ents){
+ const d=dt(dia),tecs=ents.filter(e=>e.t).length,func=ents.length-tecs,h=ents.filter(e=>!e.t).reduce((a,e)=>a+horas(e.h),0);
+ const ok=ents.filter(e=>(execs.get(exId(e.id,dia))||{}).status==='ok').length;
+ const lin2=tecs&&func?`${func} do funcionário${h?` (cerca de ${fmtH(h)})`:''} · ${tecs} de técnico`:tecs?'feito por técnico':(h?`cerca de ${fmtH(h)}`:'');
+ return `<div class="dayh"><div><small>${DSEM[d.getDay()]}</small><strong>${pad(d.getDate())}/${pad(d.getMonth()+1)}</strong>${dia===hoje()?'<span class="hj">HOJE</span>':''}</div>
+ <div class="dr">${ents.length} serviço${ents.length>1?'s':''}<br>${lin2}<br><b>${ok} de ${ents.length} OK</b></div></div>`}
+function cardSvc(e,dia,fu,editavel){
+ const it=ITENS.find(i=>i.id===e.id);if(!it)return '';
+ const c=CAT[e.id]||{},eid=exId(e.id,dia),x=execs.get(eid)||{},d=dt(dia),dis=editavel?'':' disabled';
+ const subs=ALL.filter(s=>s.it===e.id),avisos=[...(c.a||[])];if(e.at||e.ax)avisos.push([e.at||'Aviso',e.ax||'']);
+ const fotos=e.t?['O técnico no local, fazendo o serviço.',...(c.f||[]).filter(f=>!/técnico no local/i.test(f))]:(c.f||[]);
+ const th=(x.fotos||[]).map(f=>`<figure class="tf"><button class="th" type="button" data-foto="${esc(f.p)}" data-fex="${esc(eid)}" style="${fotoCache.has(f.p)?`background-image:url('${fotoCache.get(f.p)}')`:''}" aria-label="Ver foto ${esc(f.r)}"></button><figcaption>${esc(f.r)}</figcaption></figure>`).join('');
+ const falt=subs.filter(s=>(regs.get(s.k)||{}).status!=='feito').length;
+ return `<article class="svc${e.t?' tec':''}" data-ex="${esc(eid)}" data-it="${e.id}" data-dia="${dia}" data-fu="${esc(fu)}">
+ ${e.t?'<span class="tg">TÉCNICO</span>':''}
+ <div class="sh"><span class="sid">${e.id}</span><h3>${esc(c.n||it.local)}</h3></div>
+ <p class="sm">${DCUR[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth()+1)} · ${esc(c.c||'')}${e.t?` · Técnico: ${esc(e.t)}`:(e.h?` · cerca de ${esc(e.h)}`:'')}</p>
+ ${avisos.map(([t,v])=>`<div class="aviso"><b>${esc(t)}</b>${v?`<p>${esc(v)}</p>`:''}</div>`).join('')}
+ ${e.t?'<div class="aviso info"><b>Feito pelo técnico</b><p>Você libera o acesso, acompanha e fotografa. Não execute.</p></div>':''}
+ <h4>O que fazer (texto da OS)</h4>
+ <div class="chk">${subs.map(s=>`<label><input type="checkbox" data-ck="${s.k}" ${(regs.get(s.k)||{}).status==='feito'?'checked':''}${dis}><span>${esc(s.t)}</span></label>`).join('')}</div>
+ <h4>Fotos para tirar</h4><ul class="fg">${fotos.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>
+ <div class="ph">${th}${editavel?`<button class="pb main" type="button" data-fx="antes">${ICam}Foto antes</button><button class="pb main" type="button" data-fx="depois">${ICam}Foto depois</button><button class="pb" type="button" data-fx="foto">${IGal}Galeria</button>`:''}</div>
+ <div class="two"><button class="sb" type="button" data-es="ok" aria-pressed="${x.status==='ok'}"${dis}>OK feito</button><button class="sb" type="button" data-es="nao" aria-pressed="${x.status==='nao'}"${dis}>Não feito</button></div>
+ ${x.status==='ok'&&falt?`<p class="warnl">${falt} atividade(s) da lista sem marcar.</p>`:''}
+ ${x.status==='ok'&&!(x.fotos||[]).length?'<p class="warnl">Falta a foto deste serviço.</p>':''}
+ <p class="q">${e.t?'Confirme: este':'Este'} serviço precisa de técnico?</p>
+ <div class="two"><button class="sb" type="button" data-et="sim" aria-pressed="${x.tecnico==='sim'}"${dis}>Sim, enviar técnico</button><button class="sb" type="button" data-et="nao" aria-pressed="${x.tecnico==='nao'}"${dis}>Não precisa</button></div>
+ <label class="field"><span>Motivo (se não foi feito)</span><textarea data-em placeholder="Ex.: sala ocupada, chuva, sem material"${dis}>${esc(x.motivo||'')}</textarea></label>
+ ${x.por?`<p class="busy">Último registro: ${esc(x.por)}${x.em?' · '+new Date(x.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}</p>`:''}
+ </article>`}
+function fotosDosCards(ents,dia){const ids=[];ents.forEach(e=>{const x=execs.get(exId(e.id,dia));(x&&x.fotos||[]).forEach(f=>ids.push(f.p))});carregarFotosIds(ids)}
+async function carregarFotosIds(ids){for(const p of ids){if(fotoCache.has(p))continue;try{const f=await Store.getFoto(p);if(f&&f.img){fotoCache.set(p,f.img);document.querySelectorAll(`.th[data-foto="${CSS.escape(p)}"]`).forEach(b=>b.style.backgroundImage=`url('${f.img}')`)}}catch(e){}}}
+const COMO=`<details class="howto"><summary>Como usar</summary><ol>
+<li>Siga os dias na ordem. Cada serviço mostra o texto da OS.</li>
+<li>Marque cada atividade quando terminar. Depois toque em OK feito.</li>
+<li>Tire foto antes e depois, mostrando bem o local. As fotos ficam salvas no próprio app.</li>
+<li>Não conseguiu? Toque em Não feito e escreva o motivo (sala ocupada, chuva, sem material).</li>
+<li>O serviço precisa de técnico? Toque em Sim, enviar técnico.</li>
+<li>Serviços com a etiqueta Técnico são feitos pelo técnico. Você libera o acesso, acompanha e fotografa. Não execute.</li>
+<li>Achou algo quebrado, queimado ou vazando? Fotografe e avise. Não troque peça nem compre material sem autorização.</li>
+<li>Use luvas e botas nas limpezas.</li></ol></details>`;
+
+/* ---------- agenda: funcionário e acompanhamento ---------- */
+$('#agDia').value=hoje();
+$('#agDia').addEventListener('change',renderAg);
+$('#agPrev').onclick=()=>{$('#agDia').value=addDia($('#agDia').value||hoje(),-1);renderAg()};
+$('#agNext').onclick=()=>{$('#agDia').value=addDia($('#agDia').value||hoje(),1);renderAg()};
+function renderAg(){
+ const body=$('#agBody'),ae=document.activeElement;
+ if(body.contains(ae)&&ae.matches('textarea')){dirtySlots.add('ag');return}
+ const dia=$('#agDia').value||hoje();
+ if(papel==='acomp'){
+  $('#agTop').innerHTML=alertasHTML();
+  const blocos=equipe.map(f=>{const ents=entradas(agendas.get(dia+'_'+f.id));return ents.length?`<p class="who2">${esc(f.nome)}</p>${cabecalhoDia(dia,ents)}${ents.map(e=>cardSvc(e,dia,f.id,false)).join('')}`:''}).join('');
+  body.innerHTML=blocos||`<p class="empty">Nenhum serviço agendado em ${esc(diaSemana(dia))}.</p>`;
+  equipe.forEach(f=>fotosDosCards(entradas(agendas.get(dia+'_'+f.id)),dia));return}
+ $('#agTop').innerHTML=COMO;
+ if(!me.func){body.innerHTML=equipe.length?'<p class="empty">Escolha seu nome para ver a sua agenda.</p><button class="go" id="agEscolher" type="button">Escolher meu nome</button>':'<p class="empty">A administradora ainda não cadastrou a equipe. Enquanto isso, use a aba Todos os serviços.</p>';return}
+ const ents=entradas(agendas.get(dia+'_'+me.func));
+ if(!ents.length){
+  const prox=[...agendas.values()].filter(a=>a.func===me.func&&a.data>dia&&entradas(a).length).map(a=>a.data).sort()[0];
+  const ant=[...agendas.values()].filter(a=>a.func===me.func&&a.data<dia&&entradas(a).length).map(a=>a.data).sort().pop();
+  body.innerHTML=`<p class="empty">A administradora ainda não montou a sua agenda de ${esc(diaSemana(dia))}.</p>
+  <div class="pick">${prox?`<button type="button" data-irdia="${prox}">Ver o próximo dia com agenda (${esc(br(prox).slice(0,5))})</button>`:''}${ant?`<button type="button" data-irdia="${ant}">Ver o último dia com agenda (${esc(br(ant).slice(0,5))})</button>`:''}<button type="button" id="agPend">Ver os serviços pendentes da OS</button></div>`;return}
+ const ok=ents.filter(e=>(execs.get(exId(e.id,dia))||{}).status==='ok').length;
+ body.innerHTML=cabecalhoDia(dia,ents)+ents.map(e=>cardSvc(e,dia,me.func,canWrite)).join('')+(ok===ents.length?'<p class="note">Agenda do dia concluída. Obrigado!</p>':'');
+ fotosDosCards(ents,dia);
+}
+function alertasHTML(){
+ const lst=[...execs.values()].filter(x=>x.status==='nao'||x.tecnico==='sim').sort((a,b)=>(b.dia||'').localeCompare(a.dia||'')).slice(0,15);
+ if(!lst.length)return '';
+ return `<h2>Avisos da equipe</h2>`+lst.map(x=>{const c=CAT[x.item]||{},partes=[];if(x.status==='nao')partes.push('Não feito'+(x.motivo?': '+x.motivo:''));if(x.tecnico==='sim')partes.push('pediu técnico');
+  return `<button class="alert${x.status==='nao'?'':' tecn'}" type="button" data-adia="${esc(x.dia)}" data-afu="${esc(x.func||'')}"><b>${esc(x.item)}</b> ${esc(c.n||'')} · ${esc(br(x.dia).slice(0,5))} · ${esc(nomeFunc(x.func)||x.por||'')}<br>${esc(partes.join(' · '))}</button>`}).join('');
+}
+document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('[data-adia]');if(!b)return;
+ if(papel==='admin'){$('#plDia').value=b.dataset.adia;if(b.dataset.afu&&equipe.some(f=>f.id===b.dataset.afu))$('#plFunc').value=b.dataset.afu;plTrocar()}
+ else{$('#agDia').value=b.dataset.adia;renderAg()}});
+
+/* ---------- equipe (administradora) ---------- */
+function aposEquipe(){
+ $('#eqConta').textContent=`(${equipe.length})`;
+ $('#eqList').innerHTML=equipe.length?equipe.map(f=>`<span class="chip">${esc(f.nome)}<button class="link x" type="button" data-rm="${esc(f.id)}" aria-label="Remover ${esc(f.nome)}">×</button></span>`).join(''):'<p class="busy">Nenhum funcionário cadastrado ainda.</p>';
+ if(!equipe.length)$('.eqbox').open=true;
+ const pf=$('#plFunc').value,rf=$('#repFunc').value;
+ $('#plFunc').innerHTML=equipe.map(f=>`<option value="${esc(f.id)}">${esc(f.nome)}</option>`).join('');
+ if(equipe.some(f=>f.id===pf))$('#plFunc').value=pf;
+ $('#repFunc').innerHTML='<option value="">Todos</option>'+equipe.map(f=>`<option value="${esc(f.id)}">${esc(f.nome)}</option>`).join('');
+ if(equipe.some(f=>f.id===rf))$('#repFunc').value=rf;
+ if(papel==='func'&&!me.func&&me.nome){const f=equipe.find(x=>x.nome.toLowerCase()===me.nome.toLowerCase());if(f)definir(f.nome,f.id)}
+ if(papel==='func'&&$('#mName').classList.contains('on'))abrirNome();
+ renderAcessos();
+ aposAgenda();
+}
+$('#eqAdd').onclick=async()=>{const v=$('#eqIn').value.trim().slice(0,60);if(!v)return;if(equipe.some(f=>f.nome.toLowerCase()===v.toLowerCase())){toast('Esse nome já está na equipe.');return}
+ $('#eqIn').value='';try{await Store.saveEquipe([...equipe,{id:'f'+Date.now().toString(36),nome:v}]);aposEquipe();toast(v+' cadastrado.')}catch(e){toast('Não consegui cadastrar. Tente de novo.')}};
+$('#eqIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#eqAdd').click()});
+let rmPend=null;
+$('#eqList').addEventListener('click',async e=>{const b=e.target.closest('[data-rm]');if(!b)return;const f=equipe.find(x=>x.id===b.dataset.rm);if(!f)return;
+ if(!rmPend||rmPend.id!==f.id||Date.now()-rmPend.t>5000){rmPend={id:f.id,t:Date.now()};toast('Toque de novo no × para remover '+f.nome+' da equipe.');return}rmPend=null;
+ try{await Store.saveEquipe(equipe.filter(x=>x.id!==f.id));aposEquipe();toast(f.nome+' removido da equipe. Os registros continuam.')}catch(e){toast('Não consegui remover.')}});
+
+/* ---------- planejamento da agenda (administradora) ---------- */
+$('#plDia').value=hoje();
+let plCtx={dia:'',func:''},plT=null;
+function plCarregar(){plCtx={dia:$('#plDia').value,func:$('#plFunc').value};plEnt=JSON.parse(JSON.stringify(entradas(agendas.get(plCtx.dia+'_'+plCtx.func))));plSujo=false}
+function plContaTxt(extra){const f=nomeFunc(plCtx.func);$('#plConta').textContent=f?`${plEnt.length} serviço(s) para ${f} em ${br(plCtx.dia)}${extra?' · '+extra:''}`:''}
+function plAgendar(){plSujo=true;clearTimeout(plT);plT=setTimeout(plGravar,700);plContaTxt('salvando…')}
+async function plGravar(){clearTimeout(plT);if(!plSujo)return;plSujo=false;const{dia,func}=plCtx;if(!func||!dia)return;
+ const itens=plEnt.map(e=>({id:e.id,h:e.h||'',t:e.t||'',at:e.at||'',ax:e.ax||''}));
+ try{await Store.saveAgenda(dia+'_'+func,itens.length?{os:OS.id,data:dia,func,itens,em:new Date().toISOString()}:null);plContaTxt('salvo')}catch(e){toast('Não salvou a agenda. Verifique a internet.')}
+ renderPlanResumo();if(!$('#plPreview').hidden)renderPreview()}
+async function plTrocar(){await plGravar();plCarregar();renderPlanResumo();renderPlLista();renderPlItens();if(!$('#plPreview').hidden)renderPreview()}
+$('#plDia').addEventListener('change',plTrocar);$('#plFunc').addEventListener('change',plTrocar);
+$('#plPrev').onclick=()=>{$('#plDia').value=addDia($('#plDia').value||hoje(),-1);plTrocar()};
+$('#plNext').onclick=()=>{$('#plDia').value=addDia($('#plDia').value||hoje(),1);plTrocar()};
+$('#plAddBtn').onclick=()=>{$('#plPicker').hidden=!$('#plPicker').hidden;renderPlItens()};
+$('#plFechar').onclick=()=>{$('#plPicker').hidden=true;$('#plLista').scrollIntoView({block:'start'})};
+$('#plVer').onclick=()=>{const p=$('#plPreview');p.hidden=!p.hidden;$('#plVer').textContent=p.hidden?'Ver como o funcionário vê':'Fechar visualização';if(!p.hidden){renderPreview();p.scrollIntoView({block:'start'})}};
+let plqT;$('#plQ').addEventListener('input',()=>{clearTimeout(plqT);plqT=setTimeout(renderPlItens,200)});
+$('#plOcultar').addEventListener('change',renderPlItens);
+$('#plCopiar').onclick=()=>{if(!plCtx.func)return;const ant=entradas(agendas.get(addDia(plCtx.dia,-1)+'_'+plCtx.func));if(!ant.length){toast('Não há agenda no dia anterior para '+nomeFunc(plCtx.func)+'.');return}
+ ant.forEach(e=>{if(!plEnt.some(x=>x.id===e.id))plEnt.push(JSON.parse(JSON.stringify(e)))});plAgendar();renderPlLista();renderPlItens();toast('Serviços do dia anterior copiados.')};
+function renderPlan(){
+ $('#alertas').innerHTML=alertasHTML();
+ if(!equipe.length){$('#plLista').innerHTML='<p class="empty">Cadastre a equipe (acima) para montar a agenda de cada um.</p>';$('#plResumo').innerHTML='';$('#plConta').textContent='';return}
+ if(!$('#plFunc').value)$('#plFunc').value=equipe[0].id;
+ if(!plSujo)plCarregar();renderPlanResumo();renderPlLista();if(!$('#plPicker').hidden)renderPlItens();if(!$('#plPreview').hidden)renderPreview();
+}
+function renderPlanResumo(){
+ const dia=$('#plDia').value;
+ const linhas=equipe.map(f=>{const ents=entradas(agendas.get(dia+'_'+f.id));if(!ents.length)return '';const ok=ents.filter(e=>(execs.get(exId(e.id,dia))||{}).status==='ok').length;
+  return `<button type="button" data-pf="${esc(f.id)}"><b>${esc(f.nome)}</b><span>${ok} de ${ents.length} OK</span></button>`}).join('');
+ const sem=equipe.filter(f=>!entradas(agendas.get(dia+'_'+f.id)).length).map(f=>f.nome);
+ $('#plResumo').innerHTML=(linhas?`<div class="resumo">${linhas}</div>`:'')+(sem.length?`<p class="note warn">Sem agenda em ${esc(diaSemana(dia))}: <b>${esc(sem.join(', '))}</b>. Escolha o funcionário abaixo e toque em “Adicionar serviços a este dia”.</p>`:'');
+}
+$('#plResumo').addEventListener('click',e=>{const b=e.target.closest('[data-pf]');if(!b)return;$('#plFunc').value=b.dataset.pf;plTrocar()});
+function renderPlLista(){
+ const box=$('#plLista'),ae=document.activeElement;if(box.contains(ae)&&ae.matches('input,textarea'))return;
+ const dia=plCtx.dia;
+ box.innerHTML=plEnt.length?plEnt.map((e,i)=>{const c=CAT[e.id]||{},x=execs.get(exId(e.id,dia))||{};
+  const est=x.status==='ok'?'<span class="est ok">OK feito</span>':x.status==='nao'?'<span class="est nao">Não feito</span>':'<span class="est">A fazer</span>';
+  const info=[x.motivo?'Motivo: '+esc(x.motivo):'',x.tecnico==='sim'?'<b>Pediu técnico</b>':'',(x.fotos||[]).length?(x.fotos.length+' foto(s)'):''].filter(Boolean).join(' · ');
+  return `<div class="ent" data-i="${i}"><div class="eh"><span class="sid">${e.id}</span><b>${esc(c.n||'')}</b>${est}</div>
+  ${info?`<p class="exinfo">${info}</p>`:''}
+  <div class="eg"><label>Tempo estimado<input data-f="h" value="${esc(e.h)}" placeholder="ex.: 2 h"></label><label>Técnico (vazio = funcionário faz)<input data-f="t" value="${esc(e.t)}" placeholder="ex.: Eletrotécnico (NR-10)"></label></div>
+  <label class="full">Aviso do dia (título)<input data-f="at" value="${esc(e.at)}" placeholder="ex.: SÓ COM MATERIAL APROVADO"></label>
+  <label class="full">Texto do aviso<textarea data-f="ax" placeholder="ex.: Só comece se o material já estiver na unidade.">${esc(e.ax)}</textarea></label>
+  <div class="row"><button class="btn" type="button" data-mv="-1" aria-label="Subir">Subir</button><button class="btn" type="button" data-mv="1" aria-label="Descer">Descer</button><button class="btn del" type="button" data-tira>Tirar do dia</button></div></div>`}).join(''):'<p class="busy">Nenhum serviço neste dia. Toque em “Adicionar serviços a este dia”.</p>';
+ plContaTxt();
+}
+$('#plLista').addEventListener('change',e=>{const d=e.target.closest('.ent');if(!d||!e.target.dataset.f)return;const en=plEnt[+d.dataset.i];if(!en)return;en[e.target.dataset.f]=e.target.value.trim().slice(0,300);plAgendar()});
+$('#plLista').addEventListener('click',e=>{const d=e.target.closest('.ent'),b=e.target.closest('button');if(!d||!b)return;const i=+d.dataset.i;
+ if(b.dataset.mv){const j=i+(+b.dataset.mv);if(j<0||j>=plEnt.length)return;[plEnt[i],plEnt[j]]=[plEnt[j],plEnt[i]]}
+ else if(b.dataset.tira!==undefined)plEnt.splice(i,1);else return;plAgendar();renderPlLista();if(!$('#plPicker').hidden)renderPlItens()});
+function renderPlItens(){
+ if($('#plPicker').hidden)return;
+ const q=$('#plQ').value.trim().toLowerCase(),ocu=$('#plOcultar').checked,sel=new Set(plEnt.map(e=>e.id));
+ const html=ITENS.filter(it=>{const c=CAT[it.id]||{};if(q&&!(it.id.startsWith(q)||(c.n||it.local).toLowerCase().includes(q)||it.subs.some(t=>t.toLowerCase().includes(q))))return false;
+  if(ocu&&!sel.has(it.id)){const subs=ALL.filter(s=>s.it===it.id);if(subs.every(s=>(regs.get(s.k)||{}).status))return false}return true})
+  .map(it=>{const c=CAT[it.id]||{},subs=ALL.filter(s=>s.it===it.id),feitos=subs.filter(s=>(regs.get(s.k)||{}).status).length;
+   const outros=[...agendas.values()].filter(a=>a.data!==plCtx.dia&&entradas(a).some(e=>e.id===it.id)).map(a=>br(a.data).slice(0,5));
+   return `<div class="pit"><label><input type="checkbox" data-pi="${it.id}" ${sel.has(it.id)?'checked':''}><span><b>${it.id}</b> ${esc(c.n||it.local)}<br><small class="busy">${esc(c.c||'')}${c.t?' · Técnico':''}${c.h?' · '+esc(c.h):''} · ${feitos}/${subs.length} marcados${outros.length?' · agendado em '+[...new Set(outros)].slice(0,3).join(', '):''}</small></span></label></div>`}).join('');
+ $('#plItens').innerHTML=html||'<p class="empty">Nenhum serviço encontrado. Desmarque “Ocultar concluídos” para ver todos.</p>';
+}
+$('#plItens').addEventListener('change',e=>{const c=e.target;if(!c.dataset.pi||papel!=='admin')return;
+ if(c.checked){if(!plEnt.some(x=>x.id===c.dataset.pi))plEnt.push(novaEnt(c.dataset.pi))}else plEnt=plEnt.filter(x=>x.id!==c.dataset.pi);
+ plAgendar();renderPlLista()});
+function renderPreview(){const p=$('#plPreview'),ae=document.activeElement;if(p.contains(ae)&&ae.matches('textarea'))return;
+ const ents=plEnt;p.innerHTML=ents.length?`<p class="who2">Como ${esc(nomeFunc(plCtx.func))} vê</p>`+cabecalhoDia(plCtx.dia,ents)+ents.map(e=>cardSvc(e,plCtx.dia,plCtx.func,true)).join(''):'';fotosDosCards(ents,plCtx.dia)}
+let toque=false,pendAg=false;
+document.addEventListener('pointerdown',()=>{toque=true},true);
+document.addEventListener('pointerup',()=>setTimeout(()=>{toque=false;if(pendAg){pendAg=false;aposAgenda()}},60),true);
+document.addEventListener('pointercancel',()=>{toque=false},true);
+function aposAgenda(){
+ if(toque){pendAg=true;return}
+ if(abaAtual==='ag')renderAg();
+ if(abaAtual==='med')renderMed();
+ if(abaAtual==='plan'){$('#alertas').innerHTML=alertasHTML();renderPlanResumo();if(!plSujo){plCarregar();renderPlLista();renderPlItens()}if(!$('#plPreview').hidden)renderPreview()}
+}
+
+/* ---------- relatório ---------- */
+$('#dia').value=hoje();$('#resp').value=LS.get('pmpa_resp')||'';
+$('#resp').addEventListener('change',e=>LS.set('pmpa_resp',e.target.value.trim()));
+$('#perSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;periodo=b.dataset.p;$('#perSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#diaWrap').hidden=periodo!=='dia';$('#incPendWrap').hidden=periodo==='dia';resumoRel()});
+$('#dia').addEventListener('change',resumoRel);$('#incPend').addEventListener('change',resumoRel);$('#repFunc').addEventListener('change',resumoRel);
+function escopo(){
+ const fu=$('#repFunc').value,fn=nomeFunc(fu);
+ const doFunc=r=>!fu||(r&&(r.func===fu||(!r.func&&r.por===fn)));
+ let ex=[...execs.values()].filter(x=>x.os===OS.id&&doFunc(x)&&(x.status||x.motivo||x.tecnico||(x.fotos||[]).length));
+ let subs;
+ if(periodo==='dia'){const d=$('#dia').value;ex=ex.filter(x=>x.dia===d);const its=new Set(ex.map(x=>x.item));
+  subs=ALL.filter(s=>{const r=regs.get(s.k);return its.has(s.it)||(r&&r.status&&r.data===d&&doFunc(r))})}
+ else if(fu){const its=new Set(ex.map(x=>x.item));subs=ALL.filter(s=>{const r=regs.get(s.k);return its.has(s.it)||(r&&r.status&&doFunc(r))})}
+ else subs=$('#incPend').checked?ALL:ALL.filter(s=>{const r=regs.get(s.k);return (r&&r.status)||ex.some(x=>x.item===s.it)});
+ ex.sort((a,b)=>(a.dia||'').localeCompare(b.dia||''));
+ return{subs,ex};
+}
+function resumoRel(){
+ const{subs:sc,ex}=escopo(),c=contar(sc),nf=sc.reduce((a,s)=>a+((regs.get(s.k)||{}).fotos||[]).length,0)+ex.reduce((a,x)=>a+(x.fotos||[]).length,0);
+ $('#sum').innerHTML=`<div><b>${c.feito}</b><span>atividades feitas</span></div><div><b>${c.nao}</b><span>não feitas</span></div><div><b>${c.na}</b><span>N/A</span></div>`+(periodo==='mes'&&!$('#repFunc').value?`<div><b>${c.pend}</b><span>pendentes</span></div>`:'')+`<div><b>${ex.filter(x=>x.status==='ok').length}</b><span>serviços OK</span></div><div><b>${nf}</b><span>fotos</span></div>`;
+ const sem=ex.filter(x=>x.status==='ok'&&!(x.fotos||[]).length);
+ $('#missWrap').innerHTML=sem.length?`<p class="note warn">${sem.length} serviço(s) com OK feito ainda sem foto: ${sem.slice(0,10).map(x=>esc(x.item)+' ('+esc(br(x.dia).slice(0,5))+')').join(', ')}${sem.length>10?'…':''}</p>`:'';
+ const vazio=!sc.length&&!ex.length;$('#goPdf').disabled=vazio;$('#pdfMsg').textContent=vazio?(periodo==='dia'?'Nada registrado neste dia.':'Nada registrado ainda.'):'';
+}
+function carregarJsPDF(){return window.jspdf?Promise.resolve():new Promise((ok,er)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=ok;s.onerror=er;document.head.appendChild(s)})}
+const limpa=s=>String(s||'').replace(/₂/g,'2').replace(/[^\x09\x0A\x20-\xFF–—‘’“”•…]/g,'');
+function dims(src){return new Promise(ok=>{const i=new Image();i.onload=()=>ok([i.naturalWidth,i.naturalHeight]);i.onerror=()=>ok(null);i.src=src})}
+$('#goPdf').onclick=async()=>{
+ const btn=$('#goPdf'),msg=$('#pdfMsg');btn.disabled=true;msg.textContent='Preparando…';
+ try{
+  await carregarJsPDF();
+  const sco=escopo(),incF=$('#incFotos').checked,fotos=new Map();
+  if(incF){const ids=[];sco.subs.forEach(s=>((regs.get(s.k)||{}).fotos||[]).forEach(p=>ids.push(p)));sco.ex.forEach(x=>(x.fotos||[]).forEach(f=>ids.push(f.p)));let n=0;
+   for(const p of ids){msg.textContent=`Buscando fotos ${++n}/${ids.length}…`;let img=fotoCache.get(p);if(!img){try{const f=await Store.getFoto(p);img=f&&f.img;if(img)fotoCache.set(p,img)}catch(e){}}if(img){const d=await dims(img);if(d)fotos.set(p,{img,w:d[0],h:d[1]})}}}
+  msg.textContent='Montando PDF…';
+  const blob=montarPDF(sco,fotos,incF);
+  const fu=nomeFunc($('#repFunc').value);const nome=`Relatorio_OS${OS.id}_${periodo==='dia'?$('#dia').value:OS.ref.replace('/','-')}${fu?'_'+fu.replace(/[^A-Za-zÀ-ÿ0-9]+/g,'-'):''}.pdf`;
+  const dl=window.claude&&claude.use?await claude.use('downloads'):null;
+  if(dl){try{await dl.save({filename:nome,data:blob});msg.textContent='PDF pronto: '+nome}catch(e){msg.textContent=e&&e.code==='declined'?'Download cancelado.':'Não foi possível baixar o PDF aqui ('+(e&&e.code)+').'}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();a.remove();msg.textContent='PDF pronto: '+nome}
+ }catch(e){msg.textContent='Não consegui gerar o PDF. Verifique a internet e tente de novo.'}
+ btn.disabled=false;
+};
+function montarPDF({subs:sc,ex},fotos,incF){
+ const doc=new jspdf.jsPDF({unit:'mm',format:'a4'});doc.setLineHeightFactor(1.3);
+ const PW=210,PH=297,M=15,CW=PW-2*M,BOT=PH-16;let y=M;
+ const PRETO=[17,17,17],CHUMBO=[60,64,70],CINZA=[110,114,120],LINHA=[200,203,208];
+ const need=h=>{if(y+h>BOT){doc.addPage();y=M}};
+ const hpt=sz=>sz*0.3528*1.3;
+ function txt(s,{sz=10,st='normal',cor=PRETO,x=M,w=CW,gap=0}={}){doc.setFont('helvetica',st);doc.setFontSize(sz);doc.setTextColor(...cor);const L=doc.splitTextToSize(limpa(s),w);for(const l of L){need(hpt(sz));doc.text(l,x,y+sz*0.3528);y+=hpt(sz)}y+=gap}
+ const hr=(c=LINHA)=>{doc.setDrawColor(...c);doc.setLineWidth(.2);doc.line(M,y,PW-M,y)};
+ function grade(lista,x0,larg){const cols=3,gap=3,cw=(larg-gap*(cols-1))/cols,mh=cw*1.05;
+  for(let i=0;i<lista.length;i+=cols){const row=lista.slice(i,i+cols);const hs=row.map(f=>Math.min(mh,cw*f.h/f.w));const rh=Math.max(...hs)+(row.some(f=>f.cap)?4:0);need(rh+3);
+   row.forEach((f,j)=>{let w=cw,h=cw*f.h/f.w;if(h>mh){h=mh;w=mh*f.w/f.h}const x=x0+j*(cw+gap)+(cw-w)/2;try{doc.addImage(f.img,'JPEG',x,y,w,h,undefined,'FAST')}catch(e){}doc.setDrawColor(...LINHA);doc.rect(x,y,w,h);
+    if(f.cap){doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...CINZA);doc.text(limpa(f.cap),x0+j*(cw+gap)+cw/2,y+h+3.2,{align:'center'})}});
+   y+=rh+gap}}
+ const fu=nomeFunc($('#repFunc').value);
+ txt('RELATÓRIO DE EXECUÇÃO DE MANUTENÇÃO PREDIAL',{sz:15,st:'bold',cor:CHUMBO,gap:1});
+ txt((periodo==='dia'?`Relatório diário — ${br($('#dia').value)}`:`Relatório mensal — Mês do serviço ${OS.mes} (${OS.ref})`)+(fu?` — Funcionário: ${fu}`:''),{sz:11,st:'bold',cor:CINZA,gap:3});
+ hr();y+=4;
+ const linhas=[['Unidade',OS.unidade],['Contrato',OS.contrato],['Contratante',OS.contratante],['Contratada',OS.contratada],['Ordem de Serviço',`Nº ${OS.id} — OS ${OS.num} — SEI ${OS.sei}`],['Emitido em',new Date().toLocaleString('pt-BR')]];
+ for(const[k,v]of linhas){const y0=y;doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...CINZA);doc.text(k,M,y+3.2);txt(v,{sz:9.5,x:M+34,w:CW-34});if(y-y0<4.6)y=y0+4.6;y+=.6}
+ y+=2;hr();y+=5;
+ const c=contar(sc);
+ const cx=[['Atividades feitas',c.feito],['Não feitas',c.nao],['Não se aplica',c.na]];if(periodo==='mes'&&!fu)cx.push(['Pendentes',c.pend]);cx.push(['Serviços OK',ex.filter(x=>x.status==='ok').length],['Fotos',incF?fotos.size:'—']);
+ const bw=CW/cx.length;doc.setDrawColor(...LINHA);doc.setLineWidth(.2);
+ cx.forEach(([l,v],i)=>{const x=M+i*bw;doc.rect(x+.5,y,bw-1,16);doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...PRETO);doc.text(String(v),x+3,y+8);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...CINZA);doc.text(limpa(l),x+3,y+13)});
+ y+=22;
+ const og=$('#obsG').value.trim();if(og){txt('Observações gerais',{sz:10,st:'bold',cor:CHUMBO,gap:.5});txt(og,{sz:9.5,gap:4})}
+ const LAB={feito:'EXECUTADO',nao:'NÃO EXECUTADO',na:'NÃO SE APLICA','':'PENDENTE'};
+ let gAtual=null;
+ for(const it of ITENS){
+  const subs=sc.filter(s=>s.it===it.id),exs=ex.filter(x=>x.item===it.id);if(!subs.length&&!exs.length)continue;
+  const g=it.id.split('.')[0];
+  if(g!==gAtual){gAtual=g;need(30);y+=2;doc.setFillColor(232,233,235);doc.rect(M,y,CW,7.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(...CHUMBO);doc.text(limpa(`${g}. ${(GRUPOS[g]||'').toUpperCase()}`),M+2.5,y+5.2);y+=11}
+  need(22);txt(`${it.id}  ${it.local}`,{sz:10.5,st:'bold',gap:1.5});
+  for(const x of exs){
+   need(14);const st=x.status==='ok'?'SERVIÇO OK FEITO':x.status==='nao'?'SERVIÇO NÃO FEITO':'EM ANDAMENTO';
+   txt(`Execução em ${br(x.dia)} — ${st}`,{sz:9.3,st:'bold',x:M+4,w:CW-4});
+   const det=[];if(x.motivo)det.push('Motivo: '+x.motivo);if(x.tecnico==='sim')det.push('Técnico solicitado');if(x.por)det.push('Registrado por: '+x.por);
+   if(det.length)txt(det.join('   ·   '),{sz:8.8,cor:CHUMBO,x:M+4,w:CW-4});
+   const fs=incF?(x.fotos||[]).map(f=>{const o=fotos.get(f.p);return o?{...o,cap:f.r==='foto'?'':(f.r==='antes'?'Antes':'Depois')}:null}).filter(Boolean):[];
+   if(fs.length){y+=1.5;grade(fs,M+4,CW-4)}
+   if(x.status==='ok'&&incF&&!(x.fotos||[]).length)txt('Sem registro fotográfico do serviço.',{sz:8.5,st:'italic',cor:CINZA,x:M+4,w:CW-4});
+   y+=2;
+  }
+  for(const s of subs){
+   const r=regs.get(s.k)||{},st=r.status||'';
+   need(12);
+   const y0=y;doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...PRETO);
+   doc.setDrawColor(...CHUMBO);doc.setLineWidth(.3);doc.rect(M,y+.3,27,5);doc.text(LAB[st],M+13.5,y+3.8,{align:'center'});
+   txt(`${it.id}.${s.n}  ${s.t}`,{sz:9.3,x:M+31,w:CW-31});if(y-y0<6)y=y0+6;
+   const meta=[];if(r.data)meta.push('Data: '+br(r.data));if(r.por)meta.push('Responsável: '+r.por);
+   if(meta.length)txt(meta.join('   ·   '),{sz:8.5,cor:CINZA,x:M+31,w:CW-31});
+   if(r.obs)txt('Obs.: '+r.obs,{sz:8.8,cor:CHUMBO,x:M+31,w:CW-31});
+   const fs=incF?(r.fotos||[]).map(p=>fotos.get(p)).filter(Boolean):[];
+   if(fs.length){y+=1.5;grade(fs,M+31,CW-31)}
+   y+=2.5;doc.setDrawColor(235,236,238);doc.setLineWidth(.15);doc.line(M+31,y-1.2,PW-M,y-1.2);
+  }
+  y+=2;
+ }
+ need(40);y+=14;const sw=(CW-16)/2;doc.setDrawColor(...CHUMBO);doc.setLineWidth(.3);
+ doc.line(M,y,M+sw,y);doc.line(M+sw+16,y,PW-M,y);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...PRETO);
+ const resp=$('#resp').value.trim();
+ doc.text(limpa(resp||'Responsável técnico'),M+sw/2,y+4.5,{align:'center'});doc.text('Fiscal do contrato',M+sw+16+sw/2,y+4.5,{align:'center'});
+ doc.setTextColor(...CINZA);doc.setFontSize(8);doc.text('Responsável técnico — CONTRATADA (SEMEI)',M+sw/2,y+8.5,{align:'center'});doc.text('CONTRATANTE — SEST SENAT',M+sw+16+sw/2,y+8.5,{align:'center'});
+ const n=doc.getNumberOfPages();
+ for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...CINZA);doc.text(limpa(`Relatório de execução · OS ${OS.id} · ${OS.unidade}`),M,PH-8);doc.text(`Página ${i} de ${n}`,PW-M,PH-8,{align:'right'})}
+ return doc.output('blob');
+}
+
+/* ---------- medição (TR 17.2 / 17.5) ---------- */
+const brl=n=>(Math.round(n*100)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const pctf=n=>(Math.round(n*100)/100).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
+const numBR=v=>{const t=String(v??'').trim();if(!t)return 0;const n=parseFloat(t.includes(',')?t.replace(/\./g,'').replace(',','.'):t);return isFinite(n)?n:0};
+const fmtNum=n=>n?n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
+const r2=n=>Math.round((n+1e-9)*100)/100;
+const SITU={exe:'Executado',par:'Parcial',nao:'Não executado',pend:'Pendente',na:'Não se aplica'};
+function situAuto(it){
+ const subs=ALL.filter(s=>s.it===it.id),c={feito:0,nao:0,na:0,pend:0};
+ subs.forEach(s=>{const st=(regs.get(s.k)||{}).status;c[st||'pend']++});
+ const exs=[...execs.values()].filter(x=>x.item===it.id),ok=exs.some(x=>x.status==='ok'),naoEx=exs.some(x=>x.status==='nao');
+ let st;
+ if(c.na===subs.length)st='na';
+ else if(c.feito&&!c.nao&&!c.pend)st='exe';
+ else if(ok&&!c.nao&&!c.feito&&c.pend===subs.length-c.na)st='exe';
+ else if(c.feito||ok)st='par';
+ else if(c.nao||naoEx)st=c.pend?'pend':'nao';
+ else st='pend';
+ return{st,c,n:subs.length};
+}
+function apurar(){
+ const contaPend=$('#medPend').checked,linhas=[];
+ const F={1:[],2:[],3:[]};
+ for(const it of ITENS){
+  const a=situAuto(it),m=med.itens[it.id]||{},st=m.st||a.st,just=!!m.ok;
+  const desconta=!just&&(st==='nao'||(st==='pend'&&contaPend));
+  const cr=String(it.crit||'2');if(desconta&&F[cr])F[cr].push(it.id);
+  linhas.push({it,auto:a,st,just,j:m.j||'',desconta,cr});
+ }
+ const N=ITENS.length,d1=Math.min(5*F[1].length,20),d2=Math.min(2*F[2].length,10),d3=100*F[3].length/N;
+ const imr=Math.max(0,100-d1-d2-d3);
+ const mo=r2(med.mo*imr/100),base=r2(mo+med.sad+med.mtd),fat=r2(base*(1+med.bdi/100)),ref=r2(med.mo*(1+med.bdi/100));
+ const classe=imr>=99.995?'Excelente':imr>=90?'Aceitável com advertência':imr>=80?'Inaceitável (gera plano de ação)':'Risco de rescisão';
+ return{linhas,F,d1,d2,d3,imr,mo,fat,ref,classe,N,contaPend};
+}
+let medFiltro='todos',medT=null;
+const MCH=[['todos','Todos'],['desc','Com desconto'],['par','Parciais'],['pend','Pendentes'],['exe','Executados']];
+$('#medChips').innerHTML=MCH.map(([v,l])=>`<button class="chip" type="button" data-mf="${v}" aria-pressed="${v==='todos'}">${l}</button>`).join('');
+$('#medChips').addEventListener('click',e=>{const b=e.target.closest('[data-mf]');if(!b)return;medFiltro=b.dataset.mf;$('#medChips').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderMed()});
+function medSalvar(){clearTimeout(medT);medT=setTimeout(async()=>{try{await Store.saveMed(JSON.parse(JSON.stringify(med)))}catch(e){erroSalvar(e)}},500)}
+function renderMed(){
+ if(papel!=='admin')return;
+ const ae=document.activeElement,par=$('#medPar');
+ if(!par.contains(ae)){$('#medMO').value=fmtNum(med.mo);$('#medBDI').value=String(med.bdi).replace('.',',');$('#medSAD').value=fmtNum(med.sad);$('#medMTD').value=fmtNum(med.mtd)}
+ const A=apurar(),perda=r2(A.ref-r2(A.mo*(1+med.bdi/100)));
+ $('#medRes').innerHTML=`<div class="mres"><div class="big"><span>Valor a receber (com BDI)</span><b>${brl(A.fat)}</b><span>Referência com IMR 100%: ${brl(A.ref)}${med.sad||med.mtd?' + SAD/MTD':''}</span></div>
+ <div><span>IMR apurado</span><b>${pctf(A.imr)}</b><span>${A.classe}</span></div>
+ <div><span>Desconto na mão de obra</span><b>${brl(perda)}</b><span>${A.F[1].length+A.F[2].length+A.F[3].length} item(ns) descontando</span></div></div>
+ <table class="calc"><tbody>
+ <tr><td>Criticidade 1 não executados: ${A.F[1].length} × 5% (máx. 20%)${A.F[1].length?'<br><span class="busy">'+A.F[1].join(', ')+'</span>':''}</td><td>− ${pctf(A.d1)}</td></tr>
+ <tr><td>Criticidade 2 não executados: ${A.F[2].length} × 2% (máx. 10%)${A.F[2].length?'<br><span class="busy">'+A.F[2].join(', ')+'</span>':''}</td><td>− ${pctf(A.d2)}</td></tr>
+ <tr><td>Criticidade 3 não executados: ${A.F[3].length} ÷ ${A.N} itens da OS${A.F[3].length?'<br><span class="busy">'+A.F[3].join(', ')+'</span>':''}</td><td>− ${pctf(A.d3)}</td></tr>
+ <tr><td>MO × IMR (${brl(med.mo)} × ${pctf(A.imr)})</td><td>${brl(A.mo)}</td></tr>
+ <tr><td>+ SAD + MTD (sem BDI)</td><td>${brl(med.sad+med.mtd)}</td></tr>
+ <tr><td>× (1 + BDI ${pctf(med.bdi)})</td><td>${brl(A.fat)}</td></tr></tbody></table>`;
+ const box=$('#medItens');if(box.contains(ae)&&ae.matches('input.mj'))return;
+ const vis=A.linhas.filter(l=>medFiltro==='todos'||(medFiltro==='desc'&&l.desconta)||l.st===medFiltro);
+ box.innerHTML=vis.map(l=>{const c=CAT[l.it.id]||{},cls=l.desconta?'desc':l.st==='par'?'par':l.st==='exe'?'exe':'',a=l.auto;
+  return `<div class="mit ${cls}" data-mi="${l.it.id}"><div class="mh"><span class="sid">${l.it.id}</span><b>${esc(c.n||l.it.local)}</b><span class="crit">Crit. ${esc(l.cr)}</span></div>
+  <p class="mdet">Pelo app: ${SITU[a.st]} · ${a.c.feito} feito, ${a.c.nao} não feito, ${a.c.na} N/A, ${a.c.pend} pendente de ${a.n}${l.desconta?' · <b>desconta no IMR</b>':''}</p>
+  <div class="mctl"><select data-mst aria-label="Situação na medição"><option value="">Automático (${SITU[a.st]})</option>${['exe','par','nao','na'].map(v=>`<option value="${v}" ${(med.itens[l.it.id]||{}).st===v?'selected':''}>${SITU[v]}</option>`).join('')}</select>
+  <label><input type="checkbox" data-mok ${l.just?'checked':''}> Justificativa aceita</label></div>
+  ${l.st==='nao'||l.st==='pend'||l.st==='par'||l.just?`<input class="mj" data-mj value="${esc(l.j)}" placeholder="Justificativa / observação para o relatório">`:''}</div>`}).join('')||'<p class="empty">Nenhum item neste filtro.</p>';
+}
+$('#medPend').addEventListener('change',renderMed);
+for(const[id,k]of[['#medMO','mo'],['#medBDI','bdi'],['#medSAD','sad'],['#medMTD','mtd']])$(id).addEventListener('change',e=>{med[k]=Math.max(0,numBR(e.target.value));medSalvar();renderMed()});
+$('#medItens').addEventListener('change',e=>{const d=e.target.closest('[data-mi]');if(!d)return;const id=d.dataset.mi,m=med.itens[id]=Object.assign({},med.itens[id]);
+ if(e.target.matches('[data-mst]'))m.st=e.target.value;else if(e.target.matches('[data-mok]'))m.ok=e.target.checked;else if(e.target.matches('[data-mj]'))m.j=e.target.value.slice(0,500);else return;
+ if(!m.st&&!m.ok&&!m.j)delete med.itens[id];medSalvar();renderMed()});
+$('#medPdf').onclick=async()=>{
+ const msg=$('#medMsg'),btn=$('#medPdf');btn.disabled=true;msg.textContent='Montando PDF…';
+ try{await carregarJsPDF();const blob=pdfMedicao(apurar());const nome=`Medicao_OS${OS.id}_${OS.ref.replace('/','-')}.pdf`;
+  const dl=window.claude&&claude.use?await claude.use('downloads'):null;
+  if(dl){try{await dl.save({filename:nome,data:blob});msg.textContent='PDF pronto: '+nome}catch(e){msg.textContent=e&&e.code==='declined'?'Download cancelado.':'Não foi possível baixar o PDF aqui ('+(e&&e.code)+').'}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();a.remove();msg.textContent='PDF pronto: '+nome}
+ }catch(e){msg.textContent='Não consegui gerar o PDF. Verifique a internet e tente de novo.'}
+ btn.disabled=false};
+function pdfMedicao(A){
+ const doc=new jspdf.jsPDF({unit:'mm',format:'a4'});doc.setLineHeightFactor(1.3);
+ const PW=210,PH=297,M=15,CW=PW-2*M,BOT=PH-16;let y=M;
+ const PRETO=[17,17,17],CHUMBO=[60,64,70],CINZA=[110,114,120],LINHA=[200,203,208];
+ const need=h=>{if(y+h>BOT){doc.addPage();y=M}};const hpt=sz=>sz*0.3528*1.3;
+ function txt(s,{sz=10,st='normal',cor=PRETO,x=M,w=CW,gap=0,al}={}){doc.setFont('helvetica',st);doc.setFontSize(sz);doc.setTextColor(...cor);const L=doc.splitTextToSize(limpa(s),w);for(const l of L){need(hpt(sz));doc.text(l,al==='right'?x+w:x,y+sz*0.3528,al?{align:al}:undefined);y+=hpt(sz)}y+=gap}
+ const hr=()=>{doc.setDrawColor(...LINHA);doc.setLineWidth(.2);doc.line(M,y,PW-M,y)};
+ txt('RELATÓRIO DE MEDIÇÃO MENSAL — MANUTENÇÃO PREDIAL ATIVA',{sz:14,st:'bold',cor:CHUMBO,gap:1});
+ txt(`Mês do serviço ${OS.mes} (${OS.ref}) · OS nº ${OS.id}`+(A.contaPend?' · pendentes contados como não executados':''),{sz:10.5,st:'bold',cor:CINZA,gap:3});hr();y+=4;
+ for(const[k,v]of[['Unidade',OS.unidade],['Contrato',OS.contrato],['Contratante',OS.contratante],['Contratada',OS.contratada],['Processo SEI',OS.sei],['Emitido em',new Date().toLocaleString('pt-BR')]]){const y0=y;doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...CINZA);doc.text(k,M,y+3.2);txt(v,{sz:9.5,x:M+34,w:CW-34});if(y-y0<4.6)y=y0+4.6;y+=.6}
+ y+=2;hr();y+=5;
+ txt('Cálculo (TR 17.2 e 17.5)',{sz:11,st:'bold',cor:CHUMBO,gap:1.5});
+ const rows=[[`Itens de criticidade 1 não executados: ${A.F[1].length} × 5% (máx. 20%)${A.F[1].length?' — '+A.F[1].join(', '):''}`,'− '+pctf(A.d1)],
+  [`Itens de criticidade 2 não executados: ${A.F[2].length} × 2% (máx. 10%)${A.F[2].length?' — '+A.F[2].join(', '):''}`,'− '+pctf(A.d2)],
+  [`Itens de criticidade 3 não executados: ${A.F[3].length} ÷ ${A.N}${A.F[3].length?' — '+A.F[3].join(', '):''}`,'− '+pctf(A.d3)],
+  [`IMR apurado — ${A.classe}`,pctf(A.imr)],[`Mão de obra (${brl(med.mo)}) × IMR`,brl(A.mo)],['SAD do mês (sem BDI)',brl(med.sad)],['MTD do mês (sem BDI)',brl(med.mtd)],
+  [`Valor da medição: [(MO × IMR) + SAD + MTD] × (1 + ${pctf(med.bdi)})`,brl(A.fat)],['Referência com IMR de 100% (sem SAD/MTD)',brl(A.ref)]];
+ rows.forEach(([a,b],i)=>{const y0=y,bold=i===7;txt(a,{sz:9.3,st:bold?'bold':'normal',w:CW-40});const y1=y;y=y0;txt(b,{sz:bold?11:9.5,st:'bold',x:M+CW-40,w:40,al:'right'});y=Math.max(y,y1)+1.2;doc.setDrawColor(230,231,233);doc.line(M,y-.6,PW-M,y-.6)});
+ y+=5;txt('Apuração por item da OS',{sz:11,st:'bold',cor:CHUMBO,gap:1.5});
+ const cols=[16,CW-16-14-34-20,14,34,20];const hd=['Item','Serviço','Crit.','Situação','Desconto'];
+ const cab=()=>{doc.setFillColor(232,233,235);doc.rect(M,y,CW,6.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...CHUMBO);let x=M;hd.forEach((h,i)=>{doc.text(h,x+1.5,y+4.4);x+=cols[i]});y+=8};
+ cab();
+ for(const l of A.linhas){
+  const c=CAT[l.it.id]||{},sit=SITU[l.st]+(l.just?' (justif. aceita)':'');
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);const L=doc.splitTextToSize(limpa(c.n||l.it.local),cols[1]-3),J=l.j?doc.splitTextToSize(limpa('Obs.: '+l.j),cols[1]-3):[],S=doc.splitTextToSize(limpa(sit),cols[3]-3);
+  const h=Math.max(L.length+J.length,S.length)*hpt(8.5)+2;if(y+h>BOT){doc.addPage();y=M;cab()}
+  let x=M;doc.setTextColor(...PRETO);doc.setFont('helvetica','bold');doc.text(l.it.id,x+1.5,y+3.2);x+=cols[0];
+  doc.setFont('helvetica','normal');L.forEach((t,i)=>doc.text(t,x+1.5,y+3.2+i*hpt(8.5)));doc.setTextColor(...CINZA);J.forEach((t,i)=>doc.text(t,x+1.5,y+3.2+(L.length+i)*hpt(8.5)));doc.setTextColor(...PRETO);x+=cols[1];
+  doc.text(l.cr,x+1.5,y+3.2);x+=cols[2];S.forEach((t,i)=>doc.text(t,x+1.5,y+3.2+i*hpt(8.5)));x+=cols[3];
+  doc.setFont('helvetica','bold');doc.text(l.desconta?'Sim':'—',x+1.5,y+3.2);
+  y+=h;doc.setDrawColor(230,231,233);doc.line(M,y-.8,PW-M,y-.8);
+ }
+ need(40);y+=14;const sw=(CW-16)/2;doc.setDrawColor(...CHUMBO);doc.setLineWidth(.3);doc.line(M,y,M+sw,y);doc.line(M+sw+16,y,PW-M,y);
+ doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...PRETO);doc.text(limpa($('#resp').value.trim()||'Responsável técnico'),M+sw/2,y+4.5,{align:'center'});doc.text('Fiscal do contrato',M+sw+16+sw/2,y+4.5,{align:'center'});
+ doc.setTextColor(...CINZA);doc.setFontSize(8);doc.text('CONTRATADA — SEMEI',M+sw/2,y+8.5,{align:'center'});doc.text('CONTRATANTE — SEST SENAT',M+sw+16+sw/2,y+8.5,{align:'center'});
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...CINZA);doc.text(limpa(`Relatório de medição · OS ${OS.id} · ${OS.unidade}`),M,PH-8);doc.text(`Página ${i} de ${n}`,PW-M,PH-8,{align:'right'})}
+ return doc.output('blob');
+}
+
+/* ---------- acessos (versão fora do Claude) ---------- */
+const STANDALONE=!!window.APP_STANDALONE;let acessos=[];
+function renderAcessos(){
+ if(!STANDALONE||papel!=='admin')return;$('#acessosBox').hidden=false;$('#bkImp').hidden=false;
+ $('#acFunc').innerHTML=equipe.map(f=>`<option value="${esc(f.id)}">${esc(f.nome)}</option>`).join('')||'<option value="">Cadastre a equipe primeiro</option>';
+ $('#acFuncWrap').hidden=$('#acPapel').value!=='func';
+ $('#acList').innerHTML=acessos.length?acessos.map(a=>`<div class="ent"><div class="eh"><b>${esc(a.id)}</b><span class="est">${a.papel==='func'?'Funcionário'+(a.nome?' · '+esc(a.nome):''):'Acompanhamento'}</span><button class="link x" type="button" data-acrm="${esc(a.id)}" aria-label="Retirar acesso">×</button></div></div>`).join(''):'<p class="busy">Nenhum acesso liberado ainda.</p>';
+}
+$('#acPapel').addEventListener('change',renderAcessos);
+$('#acAdd').onclick=async()=>{
+ const em=$('#acEmail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('Digite um e-mail válido.');return}
+ const pp=$('#acPapel').value,fu=pp==='func'?$('#acFunc').value:'';if(pp==='func'&&!fu){toast('Cadastre o funcionário na equipe primeiro.');return}
+ try{await db.doc('papeis/'+em).set({papel:pp,func:fu,nome:fu?nomeFunc(fu):'',em:new Date().toISOString()});$('#acEmail').value='';toast('Acesso liberado para '+em+'.')}catch(e){erroSalvar(e)}};
+let acRm=null;
+$('#acList').addEventListener('click',async e=>{const b=e.target.closest('[data-acrm]');if(!b)return;const id=b.dataset.acrm;
+ if(!acRm||acRm.id!==id||Date.now()-acRm.t>5000){acRm={id,t:Date.now()};toast('Toque de novo no × para retirar o acesso de '+id+'.');return}acRm=null;
+ try{await db.doc('papeis/'+id).delete();toast('Acesso retirado.')}catch(er){erroSalvar(er)}});
+
+/* ---------- backup: exportar e importar ---------- */
+const COLS=['registros','agenda','exec','os','fotos'];
+$('#bkExp').onclick=async()=>{
+ const msg=$('#bkMsg'),btn=$('#bkExp');if(!db){msg.textContent='O backup só funciona com o banco de dados do app.';return}
+ btn.disabled=true;
+ try{
+  const out={app:'registro-manutencao',versao:1,exportado:new Date().toISOString(),colecoes:{},config:{},medicao:{}};
+  for(const c of COLS){msg.textContent='Lendo '+c+'…';const sn=await db.collection(c).get();out.colecoes[c]={};sn.docs.forEach(d=>{out.colecoes[c][d.id]=d.data()})}
+  for(const k of ['equipe','osAtual']){const d=await db.doc('config/'+k).get();if(d.exists)out.config[k]=d.data()}
+  if(me.uid)for(const id of new Set([...osLista.keys(),...Object.keys(out.colecoes.os)])){const d=await db.doc('data/users/'+me.uid+'/medicao_'+id).get();if(d.exists)out.medicao[id]=d.data()}
+  const nome=`backup_manutencao_${hoje()}.json`,blob=new Blob([JSON.stringify(out)],{type:'application/json'});
+  const n=Object.values(out.colecoes).reduce((a,c)=>a+Object.keys(c).length,0);
+  const dl=window.claude&&claude.use?await claude.use('downloads'):null;
+  if(dl){try{await dl.save({filename:nome,data:blob});msg.textContent=`Backup pronto: ${nome} (${n} registros).`}catch(e){msg.textContent=e&&e.code==='declined'?'Download cancelado.':'Não foi possível baixar aqui ('+(e&&e.code)+').'}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();a.remove();msg.textContent=`Backup pronto: ${nome} (${n} registros).`}
+ }catch(e){msg.textContent='Não consegui gerar o backup. Verifique a internet e tente de novo.'}
+ btn.disabled=false};
+$('#bkImp').onclick=()=>{$('#bkArq').value='';$('#bkArq').click()};
+$('#bkArq').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;const msg=$('#bkMsg');
+ let d;try{d=JSON.parse(await f.text())}catch(er){msg.textContent='Este arquivo não é um backup do app.';return}
+ if(!d||d.app!=='registro-manutencao'){msg.textContent='Este arquivo não é um backup do app.';return}
+ const tarefas=[];for(const c of COLS)for(const[id,v]of Object.entries(d.colecoes[c]||{}))tarefas.push([c+'/'+id,v]);
+ for(const[k,v]of Object.entries(d.config||{}))tarefas.push(['config/'+k,v]);
+ if(me.uid)for(const[id,v]of Object.entries(d.medicao||{}))tarefas.push(['data/users/'+me.uid+'/medicao_'+id,v]);
+ let ok=0,falha=0;
+ for(const[path,v]of tarefas){try{await db.doc(path).set(v);ok++}catch(er){falha++}if((ok+falha)%10===0)msg.textContent=`Importando ${ok+falha} de ${tarefas.length}…`}
+ msg.textContent=`Importação concluída: ${ok} itens${falha?`, ${falha} com erro (tente importar de novo)`:''}.`;
+ toast('Backup importado.');
+});
+
+iniciar();
+}
+</script>
+</body>
+</html>
