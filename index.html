@@ -1693,9 +1693,6 @@ function montarPDF({subs:sc,ex},fotos,incF){
   doc.setFillColor(232,233,235);doc.rect(x,y,w,h,'F');doc.setFillColor(...PRETO);doc.rect(x,y,1.6,h,'F');
   doc.setFontSize(7.8);doc.setTextColor(...CHUMBO);doc.text(rot,x+4,y+4.2);doc.setFontSize(9.3);doc.setTextColor(...PRETO);L.forEach((l,i)=>doc.text(l,x+4,y+8.6+i*hpt(9.3)));y+=h+2}
  const og=$('#obsG').value.trim();if(og){txt('Observações gerais',{sz:10,st:'bold',cor:CHUMBO,gap:.5});txt(og,{sz:9.5,gap:4})}
- const trocas=sc.filter(s=>temTroca(regs.get(s.k)));
- if(trocas.length){txt(`Serviços com troca de peças (${trocas.length})`,{sz:10.5,st:'bold',cor:CHUMBO,gap:1});
-  for(const s of trocas){const r=regs.get(s.k)||{};destaque(`ITEM ${s.it}.${s.n}`,r.obs||s.t,M,CW)}y+=3}
  const LAB={feito:'EXECUTADO',nao:'NÃO EXECUTADO',na:'NÃO SE APLICA','':'PENDENTE'};
  let gAtual=null;
  for(const it of ITENS){
@@ -1727,6 +1724,9 @@ function montarPDF({subs:sc,ex},fotos,incF){
   }
   y+=2;
  }
+ const trocas=sc.filter(s=>temTroca(regs.get(s.k)));
+ if(trocas.length){need(30);y+=4;doc.setFillColor(232,233,235);doc.rect(M,y,CW,7.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(...CHUMBO);doc.text(limpa(`RELATÓRIO DE PEÇAS TROCADAS (${trocas.length})`),M+2.5,y+5.2);y+=11;
+  for(const s of trocas){const r=regs.get(s.k)||{},it=ITENS.find(i=>i.id===s.it)||{};destaque(`ITEM ${s.it}.${s.n} · ${String(it.local||'').toUpperCase().slice(0,70)}`,r.obs||s.t,M,CW)}y+=3}
  need(40);y+=14;const sw=(CW-16)/2;doc.setDrawColor(...CHUMBO);doc.setLineWidth(.3);
  doc.line(M,y,M+sw,y);doc.line(M+sw+16,y,PW-M,y);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...PRETO);
  const resp=$('#resp').value.trim();
