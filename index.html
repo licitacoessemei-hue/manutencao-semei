@@ -1152,7 +1152,7 @@ function parseOS(pages){
  let m=all.match(/ORDEM DE SERVI[ÇC]O N[º°o]\s*(\d{5,})/i);if(m)head.id=m[1];
  m=all.match(/Ordem de Servi[çc]o\s+(\d{4}\/\d{2})\s*\((\d+)\)/i);if(m){head.num=m[1];head.id=head.id||m[2]}
  m=all.match(/REG\.?:\s*([A-Za-zçÇ]{3}\/\d{2})/);if(m)head.ref=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase();
- m=all.match(/SEI\s+(\d{6,}-\d\/\d{4})/);if(m)head.sei=m[1];
+ m=all.match(/SEI\s+(\d{6,}-\d\/\d{4})/);if(m)head.sei=m[1];else{m=all.match(/(\d{9}-\d\/\d{4})\s+\d{7}v\d/);if(m)head.sei=m[1]}
  // mês do serviço: lone digit right column near "Mês do Serviço"
  const iMes=L.findIndex(l=>/M[êe]s do Servi[çc]o/i.test(txt(l)));
  if(iMes>=0)for(let k=iMes;k<Math.min(iMes+4,L.length);k++){const d=L[k].its.find(i=>i.x>480&&/^\d{1,2}$/.test(i.s.trim()));if(d){head.mes=d.s.trim();break}}
@@ -1161,33 +1161,85 @@ function parseOS(pages){
  let i0=start>=0?start+1:0;
  while(i0<L.length&&/^(N[ÃA]O|Conferido|Criticidade)/i.test(txt(L[i0])))i0++;
  let end=L.findIndex((l,k)=>k>i0&&(/Servi[çc]os Adicionais|^-----/.test(txt(l))));if(end<0)end=L.length;
- const body=L.slice(i0,end).filter(l=>!/SEI \d|pg\.\s*\d+$|^Ordem de Servi[çc]o \d{4}/.test(txt(l)));
+ const body=L.slice(i0,end).filter(l=>!/SEI \d|pg\.\s*\d+$|^Ordem de Servi[çc]o \d{4}|SEI\/SESTSENAT|https?:\/\/|controlador_externo/i.test(txt(l)));
+ // colunas: descobre as posições pelo próprio PDF (o SEI e o PDF "impresso" do navegador têm layouts diferentes)
+ const bx=[];body.forEach(l=>l.its.forEach(it=>{if(/^o$/.test(it.s.trim())||/^o\s/.test(it.s))bx.push(Math.round(it.x))}));
+ const moda=a=>{const c={};let b=null;a.forEach(v=>{c[v]=(c[v]||0)+1;if(b===null||c[v]>c[b])b=v});return b};
+ let X_DET=250,X_LOC=125,X_CRIT=435;
+ const bm=moda(bx);if(bm!==null&&bx.filter(v=>Math.abs(v-bm)<=2).length>=5)X_DET=bm-3;
+ const idEnd=[];body.forEach(l=>l.its.forEach(it=>{if(/^\d{1,2}\.\d{1,2}$/.test(it.s.trim())&&it.x<X_DET-20)idEnd.push(it.x+(it.w||0))}));
+ if(idEnd.length)X_LOC=Math.min(X_DET-10,Math.max(...idEnd)+2);
+ const hc=L.slice(Math.max(0,start-3),i0+1).flatMap(l=>l.its).find(it=>/^Criticid/i.test(it.s.trim()));
+ if(hc&&hc.x>X_DET+60)X_CRIT=hc.x-8;
  // split each line into column parts
  const rows=body.map(l=>{const c={id:'',loc:[],det:[],crit:''};
   for(const it of l.its){const s=it.s.trim();if(!s)continue;
-   if(it.x<125){if(/^\d+\.\d+$/.test(s))c.id=s;else c.loc.push(s)}
-   else if(it.x<250)c.loc.push(s);
-   else if(it.x<435){const pv=c._p;if(pv&&it.x-(pv.x+pv.w)<0.8&&c.det.length)c.det[c.det.length-1]+=s;else c.det.push(s);c._p=it}
+   if(it.x<X_LOC){if(/^\d+\.\d+$/.test(s))c.id=s;else c.loc.push(s)}
+   else if(it.x<X_DET)c.loc.push(s);
+   else if(it.x<X_CRIT){if(c.dx==null)c.dx=it.x;const pv=c._p;if(pv&&it.x-(pv.x+pv.w)<0.8&&c.det.length)c.det[c.det.length-1]+=s;else c.det.push(s);c._p=it}
    else if(/^[1-3]$/.test(s))c.crit=s;}
-  return{y:l.y,pg:l.pg,...c,loc:c.loc.join(' '),det:c.det.join(' ').replace(/\s+/g,' ')}});
+  return{y:l.y,pg:l.pg,...c,loc:c.loc.join(' '),det:c.det.join(' ').replace(/\s+/g,' '),dx:c.dx}});
  // rows are vertically centred on the item number: last det line ≈ 2·(id y) − first det line
  const dl=rows.filter(r=>r.det);const gaps=[];for(let k=1;k<dl.length;k++)if(dl[k].pg===dl[k-1].pg)gaps.push(dl[k].y-dl[k-1].y);
  gaps.sort((a,b)=>a-b);const med=gaps[Math.floor(gaps.length/2)]||14;
- const ids=rows.filter(r=>r.id),avisos=[],items=[];let p=0;
- for(const r of ids){
-  while(p<dl.length&&(dl[p].pg<r.pg)){if(items.length)items[items.length-1].det.push(dl[p].det);p++}
-  if(p>=dl.length||dl[p].pg!==r.pg){avisos.push('Item '+r.id+': não encontrei o texto do serviço.');items.push({id:r.id,local:'',crit:'',det:[]});continue}
-  const f=dl[p].y,lim=2*r.y-f+med*0.5,det=[];
-  while(p<dl.length&&dl[p].pg===r.pg&&dl[p].y<=lim){det.push(dl[p].det);p++}
-  const inRow=x=>x.pg===r.pg&&x.y>=f-med*0.6&&x.y<=lim+med*0.2;
-  const loc=rows.filter(x=>x.loc&&inRow(x)).map(x=>x.loc).join(' ');
-  const crit=(rows.find(x=>x.crit&&inRow(x))||{}).crit||'';
-  if(!crit)avisos.push('Item '+r.id+': criticidade não encontrada.');
-  items.push({id:r.id,local:loc.replace(/\s+/g,' ').trim(),crit,det});
+ const ids=rows.filter(r=>r.id),avisos=[];
+ const isB=r=>/^(?:[o•▪◦■●►➢➤✓*]|[-])(?:\s+|(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ]))/.test(r.det);
+ // A) divisão por tópicos: cada serviço começa num tópico ("o …"); escolhe os cortes que deixam o nº do item no meio (ou na 1ª linha) do seu trecho
+ function porTopicos(){
+  const its=[],pgs=[...new Set(rows.map(r=>r.pg))].sort((x,y)=>x-y);let cur=null;
+  for(const pg of pgs){
+   const ls=dl.filter(r=>r.pg===pg),is=ids.filter(r=>r.pg===pg).sort((x,y)=>x.y-y.y),m=ls.length,n=is.length;
+   if(!n){if(cur)ls.forEach(l=>cur.det.push(l));else if(ls.length)return null;if(cur&&ls.length)cur.seg.push({pg,y0:ls[0].y,y1:ls[m-1].y});continue}
+   const st=[];ls.forEach((l,i)=>{if(isB(l))st.push(i)});const tol=med*0.6,INF=1e9;
+   const custo=(k,j,e,ult)=>{const y=is[k].y,a=ls[j].y,b=ls[e].y;if(a>y+tol||b<y-tol)return INF;const c=Math.abs((a+b)/2-y);return ult?Math.min(c,Math.abs(a-y)):c};
+   let g=new Map(st.map(j=>[j,{c:0,prev:null}]));const hist=[g];
+   for(let k=0;k<n-1;k++){const ng=new Map();
+    for(const j2 of st){let best=null;for(const[j,v]of hist[k]){if(j>=j2)continue;const c=v.c+custo(k,j,j2-1,false);if(c<INF&&(!best||c<best.c))best={c,prev:j}}if(best)ng.set(j2,best)}
+    hist.push(ng)}
+   let fim=null;for(const[j,v]of hist[n-1]){const c=v.c+custo(n-1,j,m-1,true);if(c<INF&&(!fim||c<fim.c))fim={c,j}}
+   if(!fim)return null;
+   const ini=new Array(n);ini[n-1]=fim.j;for(let k=n-1;k>0;k--)ini[k-1]=hist[k].get(ini[k]).prev;
+   if(cur&&ini[0]>0){ls.slice(0,ini[0]).forEach(l=>cur.det.push(l));cur.seg.push({pg,y0:ls[0].y,y1:ls[ini[0]-1].y})}
+   else if(!cur&&ini[0]>0)return null;
+   for(let k=0;k<n;k++){const e=k<n-1?ini[k+1]-1:m-1;cur={id:is[k].id,det:ls.slice(ini[k],e+1),seg:[{pg,y0:Math.min(ls[ini[k]].y,is[k].y),y1:Math.max(ls[e].y,is[k].y)}]};its.push(cur)}
+  }
+  return its;
  }
- while(p<dl.length){if(items.length)items[items.length-1].det.push(dl[p].det);p++}
- const out=items.map(it=>{const subs=[];for(const l of it.det){if(/^o\s/.test(l)||!subs.length)subs.push(l.replace(/^o\s+/,''));else subs[subs.length-1]+=' '+l}
-  return{id:it.id,local:it.local,crit:it.crit,subs:[...new Set(subs.map(s=>s.replace(/\s+/g,' ').replace(/[\s;.]+$/,'').trim()).filter(Boolean))]}});
+ // B) método antigo: nº do item centralizado no trecho
+ function porCentro(){
+  const its=[];let p=0;
+  for(const r of ids){
+   while(p<dl.length&&(dl[p].pg<r.pg)){if(its.length)its[its.length-1].det.push(dl[p]);p++}
+   if(p>=dl.length||dl[p].pg!==r.pg){its.push({id:r.id,det:[],seg:[]});continue}
+   const f=dl[p].y,lim=2*r.y-f+med*0.5,det=[];
+   while(p<dl.length&&dl[p].pg===r.pg&&dl[p].y<=lim){det.push(dl[p]);p++}
+   its.push({id:r.id,det,seg:[{pg:r.pg,y0:f,y1:lim}]});
+  }
+  while(p<dl.length){if(its.length)its[its.length-1].det.push(dl[p]);p++}
+  return its;
+ }
+ let base=dl.filter(isB).length>=ids.length?porTopicos():null;
+ if(!base||base.length!==ids.length)base=porCentro();
+ // texto do Local: vai para o nº de item mais próximo na mesma página (ou o último item, se a página não tiver nº)
+ const dono=x=>{const mesmo=ids.filter(r=>r.pg===x.pg);if(mesmo.length){let b=mesmo[0];for(const r of mesmo)if(Math.abs(r.y-x.y)<Math.abs(b.y-x.y))b=r;
+   const ant=ids.filter(r=>r.pg<x.pg).pop();if(ant&&x.y<mesmo[0].y){const seg=(base.find(i=>i.id===ant.id)||{}).seg||[];if(seg.some(g=>g.pg===x.pg&&x.y<=g.y1+med*0.2))return ant.id}return b.id}
+  const ant=ids.filter(r=>r.pg<x.pg).pop();return ant?ant.id:null};
+ const items=base.map(it=>{
+  const inRow=x=>it.seg.some(g=>x.pg===g.pg&&x.y>=g.y0-med*0.6&&x.y<=g.y1+med*0.2);
+  const loc=rows.filter(x=>x.loc&&dono(x)===it.id).map(x=>x.loc).join(' ');
+  const crit=(rows.find(x=>x.crit&&inRow(x))||{}).crit||'';
+  if(!it.det.length)avisos.push('Item '+it.id+': não encontrei o texto do serviço.');
+  else if(!crit)avisos.push('Item '+it.id+': criticidade não encontrada.');
+  return{id:it.id,local:loc.replace(/\s+/g,' ').trim(),crit,det:it.det}});
+ const BUL=/^(?:[o•▪◦■●►➢➤✓\-–—*]|[\uF000-\uF8FF])(?:\s+|(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ]))/;
+ const B1=/^o(?:\s+|(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ]))/;
+ const out=items.map(it=>{const subs=[],ls=it.det;const RB=ls.some(r=>B1.test(r.det))?B1:ls.some(r=>BUL.test(r.det))?BUL:null,temBul=!!RB;
+  // sem marcador de tópico legível: usa o recuo (1ª linha de cada atividade começa mais à direita)
+  const xs=ls.map(r=>r.dx).filter(x=>x!=null),xmin=Math.min(...xs),rec=!temBul&&xs.some(x=>x-xmin>4)&&xs.some(x=>x-xmin<=1.5);
+  for(const r of ls){const l=r.det;const novo=temBul?RB.test(l):rec?(r.dx-xmin>4):false;
+   if(novo||!subs.length)subs.push(temBul?l.replace(RB,''):l);else subs[subs.length-1]+=' '+l}
+  const conh=typeof OS_INICIAL!=='undefined'&&OS_INICIAL.itens.find(i=>i.id===it.id);
+  return{id:it.id,local:(conh&&conh.local)||it.local,crit:it.crit,subs:[...new Set(subs.map(s=>s.replace(/\s+/g,' ').replace(/([A-Za-zÀ-ÿ])- (?=[a-zà-ÿ])/g,'$1-').replace(/[\s;.]+$/,'').trim()).filter(Boolean))]}});
  return{head,itens:out,avisos};
 }
 
@@ -1244,11 +1296,11 @@ function stats(){
 }
 
 /* ---------- lista ---------- */
-const CHIPS=[['todos','Todos'],['pend','Pendentes'],['feito','Feitos'],['nao','Não feitos'],['semfoto','Sem foto']];
+const CHIPS=[['todos','Todos'],['pend','Pendentes'],['feito','Feitos'],['nao','Não feitos'],['semfoto','Sem foto'],['troca','Troca de peça']];
 $('#chips').innerHTML=CHIPS.map(([v,l])=>`<button class="chip" type="button" data-f="${v}" aria-pressed="${v==='todos'}">${l}</button>`).join('');
 function passa(s){const r=regs.get(s.k),st=r&&r.status;
  if(filtro==='pend'&&st)return false;if(filtro==='feito'&&st!=='feito')return false;if(filtro==='nao'&&st!=='nao')return false;
- if(filtro==='semfoto'&&!(st==='feito'&&!(r.fotos&&r.fotos.length)))return false;return true}
+ if(filtro==='semfoto'&&!(st==='feito'&&!(r.fotos&&r.fotos.length)))return false;if(filtro==='troca'&&!(st&&temTroca(r)))return false;return true}
 function bate(it,t){if(!busca)return true;const b=busca;return it.id.startsWith(b)||it.local.toLowerCase().includes(b)||t.toLowerCase().includes(b)}
 const ICam='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const IGal='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 3-3 4 4"/></svg>';
